@@ -53,7 +53,7 @@ Kimlikler **birebir** şöyle olmalı ve durumu **Etkin** olmalı:
 Oyundaki fiyat etiketleri Play'den gelen yerel fiyatı gösterir (fiyat değiştirirsen oyunu güncellemen gerekmez). Test için: Play Console > Ayarlar > Lisans testi'ne kendi Gmail adreslerini ekle; testte gerçek para çekilmez.
 
 ## 6) AAB üret ve yükle
-1. GitHub > Actions > **Release AAB (Play Store)** > Run workflow (sürüm adı 1.4.0; sürüm kodu boş bırakılırsa otomatik artar).
+1. GitHub > Actions > **Release AAB (Play Store)** > Run workflow (sürüm adı 1.6.0; sürüm kodu boş bırakılırsa otomatik artar).
 2. Bitince "Artifacts" altından `escape-from-the-chef-release-aab` → içindeki `app-release.aab`'ı indir.
 3. Play Console > Test > **Kapalı test** > yeni sürüm oluştur > AAB'yi yükle > test kullanıcılarını (e-posta listesi) ekle > yayınla. Test kullanıcılarının bağlantıdan yüklemesini sağla.
 4. Satın alma, reklam, skor tablosu, öğretici ve geri yükleme akışlarını gerçek telefonda dene. Sonra **Üretim** için başvur.
@@ -87,3 +87,12 @@ Her yeni yüklemede sürüm kodu artmalıdır (workflow `run_number` kullanır).
 - Yeni açılan reklam birimleri ilk saatlerde/günlerde reklam doldurmayabilir (hata kodu 3 = no fill). Kod oyunda mesajın sonunda [kod] olarak görünür.
 - Entegrasyonu hemen doğrulamak için GitHub > Variables'a `ADMOB_FORCE_TEST` = `1` ekle ve Release AAB'yi yeniden çalıştır: uygulama kimliği gerçek kalır, birimler Google test birimi olur ve reklam hemen gelir. Gerçek yayında bu değişkeni sil.
 - AdMob > Ayarlar > Test cihazları'na kendi telefonunu ekle.
+
+## 10) Yayın öncesi kontrol listesi (v1.6.0)
+- [ ] `docs/privacy.html` ve `site/privacy.html` içinde e-posta var (erenensar980@gmail.com) ve GitHub Pages adresi açılıyor
+- [ ] GitHub Variables: `ADMOB_APP_ID`, `ADMOB_REWARDED_ID`, `ADMOB_INTERSTITIAL_ID` dolu (Play'e TEST reklamla yükleme!)
+- [ ] GitHub Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` dolu
+- [ ] Release AAB workflow başarıyla bitti, `app-release.aab` indirildi
+- [ ] Play Console'da 5 uygulama içi ürün Etkin
+- [ ] Veri güvenliği, reklam, içerik derecelendirme, hedef kitle formları tamam
+- [ ] Kapalı testte gerçek telefonda: reklam (Ayarlar > hakkında "Reklam: GERÇEK"), satın alma, bildirim, paylaşım denendi

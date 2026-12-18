@@ -24,6 +24,17 @@ canvas{background:#000;touch-action:none;user-select:none;-webkit-user-select:no
     this.closePath();
   };
 }
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    r = Math.min(Array.isArray(r) ? r[0] || 0 : r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+  };
+}
 window.addEventListener("error", function(e) {
   try {
     var d = document.getElementById("errbox");
@@ -65,6 +76,7 @@ function setQ() {
 rdy = 1;
 const S = (z) => 1 / (1 + z * 0.09), Yz = (z) => HOR + (GY - HOR) * S(z), Xz = (l, z) => CX + l * LW * S(z);
 const FR = [{ n: "Elma", c: "#e53935" }, { n: "Muz", c: "#fdd835" }, { n: "Portakal", c: "#fb8c00" }, { n: "Çilek", c: "#d81b60" }, { n: "Karpuz", c: "#43a047" }, { n: "Limon", c: "#fff176" }, { n: "Ananas", c: "#ffb300" }, { n: "Üzüm", c: "#7e57c2" }];
+const GPX = !!window.__GPX;
 const PRIV = "https://hackerpro961.github.io/ESCAPE-FROM-THE-CHEF/privacy.html", DV = 14, CF = { mv: 2, sv: 2, vib: 1, sens: 1, fps: 0, wake: 1 };
 let best = 0;
 try {
@@ -72,9 +84,10 @@ try {
 } catch (e) {
 }
 const GEMC1 = 3e3, GEMC5 = 14e3, CUR = [0, 0, 0, 0, 0, 1, 1, 1], COST = [0, 100, 200, 300, 450, 5, 10, 15], ABIL = ["Sağlam: şef daha çabuk geri çekilir", "Kaygan: kayma çok daha uzun sürer", "Altın avcısı: altınları çeker, mıknatıs 2 kat", "Sıçrar: çok daha yüksek zıplar", "Tank: koşuya kalkanla başlar", "Şanslı: güç artırıcılar 2 kat sık çıkar", "Dikenli: yağ, buz ve un seni etkilemez", "Bereketli: her 4. altın çift sayılır"];
+var PET = { o: [0, 0, 0], s: -1 }, WKS = { w: 0, p: { m: 0, c: 0, n: 0, r: 0, j: 0, b: 0 }, d: [0, 0, 0], all: 0 }, WHD = { d: "", x: 0 };
 let gems = 0, IV = [0, 0], UP = [0, 0], view = 0, selInit = 0, bank = 0, have = [1, 0, 0, 0, 0, 0, 0, 0], dl = "", str = 0, ms = null, mute = false, musicOn = true, Q = "", LANG = (navigator.language || "tr").slice(0, 2) == "tr" ? "tr" : "en";
 let obd = 0, ts = { tc: 0, tm: 0, tr: 0, bd: 0, gb: 0, tj: 0, tp: 0 }, sown = Array(16).fill(0), seq = Array(8).fill(0), xp = 0, bg = [], bs = { f: Array(8).fill(0) }, ent = { noads: 0, premium: 0 }, ecl = [], gd = [], gq = [], gT = 0, gcur = null, own = [0, 0, 0, 0, 0, 0, 0, 0, 0], eq = 0, ltop = [], pname = "", uid = "", lbTab = 0, lbData = null, lbErr = "", lbLoad = 0;
-const LB_URL = "https://escape-from-the-chef-default-rtdb.asia-southeast1.firebasedatabase.app", LBU = LB_URL.replace(/\/+$/, "");
+const LB_URL = "https://escape-from-the-chef-default-rtdb.asia-southeast1.firebasedatabase.app", LBU = GPX ? "" : LB_URL.replace(/\/+$/, "");
 try {
   const o = JSON.parse(localStorage.getItem("mk"));
   if (o) {
@@ -114,6 +127,10 @@ try {
     if (o.bs && Array.isArray(o.bs.f)) bs = o.bs;
     if (o.en) ent = Object.assign(ent, o.en);
     if (Array.isArray(o.ec)) ecl = o.ec;
+    if (o.pt) PET = Object.assign(PET, o.pt);
+    if (o.wk) WKS = Object.assign(WKS, o.wk);
+    WKS.p = Object.assign({ m: 0, c: 0, n: 0, r: 0, j: 0, b: 0 }, WKS.p);
+    if (o.wd) WHD = Object.assign(WHD, o.wd);
     dl = o.dl || "";
     str = o.str | 0;
     ms = o.ms || null;
@@ -125,7 +142,7 @@ try {
 } catch (e) {
 }
 setQ();
-const EN = { "Müzik seviyesi": "Music volume", "Efekt seviyesi": "Effects volume", "Titreşim": "Vibration", "Kontrol hassasiyeti": "Swipe sensitivity", "FPS göstergesi": "FPS counter", "Ekran hep açık": "Keep screen on", "Oyuncu adı": "Player name", "Premium kontrol": "Premium check", "KONTROL": "CHECK", "Verileri sıfırla": "Reset data", "Gizlilik politikası": "Privacy policy", "AÇ": "OPEN", "Satın alımlar": "Purchases", "GERİ YÜKLE": "RESTORE", "SIFIRLA": "RESET", "EMİN MİSİN?": "ARE YOU SURE?", "Düşük": "Low", "Orta": "Medium", "Yüksek": "High", "Hassas": "Sensitive", "Rahat": "Relaxed", "Açık": "On", "Kapalı": "Off", "SES": "SOUND", "OYUN": "GAME", "HESAP": "ACCOUNT", "Öğretici": "Tutorial", "BAŞLAT": "START", "SKOR TABLOSU": "LEADERBOARD", "KOSTÜM": "COSTUMES", "SKOR": "SCORES", "CİHAZ": "DEVICE", "DÜNYA": "WORLD", "ADI DEĞİŞTİR": "CHANGE NAME", "Yükleniyor...": "Loading...", "Bağlanamadı": "Could not connect", "Dünya tablosu henüz ayarlanmadı": "World leaderboard is not set up yet", "Henüz skor yok. Oyna!": "No scores yet. Play!", "Dokun: tak / çıkar": "Tap: wear / remove", "Takılı": "Worn", "Sahip": "Owned", "BOŞLUĞA DÜŞTÜN!": "YOU FELL!", "Alev!": "Fire!", "Buz patladı! Kayıyorsun!": "Ice burst! Sliding!", "Çıkmayı başardın!": "You climbed out!", "Kalkan seni kurtardı!": "The shield saved you!", "Yapışkan": "Sticky", "Sos": "Sauce", "Sos fışkırdı!": "Sauce splash!", "Hamur! Yapıştın!": "Dough! You are stuck!", "HEDEFLER": "GOALS", "KAÇTIN!": "YOU ESCAPED!", "Ama şef hâlâ peşinde... devam!": "But the chef is still after you... keep going!", "Boşluğa düştün!": "You fell in the hole!", "OYNA": "PLAY", "TEKRAR": "RETRY", "MENÜ": "MENU", "YAKALANDIN!": "CAUGHT!", "ŞEFİN SPESYELİ OLDUN!": "YOU'RE THE CHEF'S SPECIAL!", "YENİ REKOR!": "NEW RECORD!", "MEYVE KAÇIŞI": "FRUIT RUN", "Şef peşinde! Engellerden kaç.": "The chef is after you! Dodge the hazards.", "Karakterini seç": "Choose your fruit", "DEMO SÜRÜM": "DEMO", "DURAKLATILDI": "PAUSED", "Devam için dokun veya P": "Tap or press P to resume", "ŞEF ÇOK YAKIN!": "CHEF IS CLOSE!", "TIKLA! TIKLA!": "TAP! TAP!", "KESME TAHTASINA TAKILDIN!": "STUCK ON THE CUTTING BOARD!", "ŞEFİN SPESYELİ": "CHEF'S SPECIAL", "YAKALADIM!": "GOTCHA!", "Şef yaklaştı!": "Chef got closer!", "Şefi atlattın!": "You shook off the chef!", "Yandın!": "You got burned!", "Kurtuldun!": "Free!", "Kalkan kırıldı!": "Shield broke!", "Yağ! Kontroller ters!": "Oil! Controls reversed!", "Krema pastası!": "Cream pie!", "Restoran salonuna geçtin!": "Welcome to the dining hall!", "Yeniden mutfaktasın!": "Back in the kitchen!", "Devam!": "Go!", "← → şerit   ↑ zıpla   ↓ kay": "← → lane   ↑ jump   ↓ slide", "Elma": "Apple", "Muz": "Banana", "Portakal": "Orange", "Çilek": "Strawberry", "Karpuz": "Watermelon", "Limon": "Lemon", "Sağlam: şef daha çabuk geri çekilir": "Sturdy: the chef backs off faster", "Kaygan: kayma çok daha uzun sürer": "Slippery: much longer slides", "Altın avcısı: altınları çeker, mıknatıs 2 kat": "Coin hunter: attracts coins, 2x magnet", "Sıçrar: çok daha yüksek zıplar": "Bouncy: jumps much higher", "Tank: koşuya kalkanla başlar": "Tank: starts with a shield", "Şanslı: güç artırıcılar 2 kat sık çıkar": "Lucky: power-ups appear twice as often", "GÖREVLER": "MISSIONS", "▶ REKLAMLA DEVAM ET": "▶ WATCH AD TO CONTINUE", "REKLAM (DEMO)": "AD (DEMO)", "AYARLAR": "SETTINGS", "BAŞLA": "START", "GERİ": "BACK", "Müzik": "Music", "Ses efektleri": "Sound effects", "Dil": "Language", "Grafik": "Graphics", "Açık": "On", "Kapalı": "Off", "Düşük": "Low", "Yüksek": "High", "Düşük grafik eski telefonlarda akıcılığı artırır": "Low graphics smooth out older phones", "Grafik: Düşük (Ayarlar)": "Graphics set to Low (see Settings)", "Sürüm 1.0": "Version 1.0", "Ananas": "Pineapple", "MARKET": "SHOP", "ELMAS ÇEVİR": "GET GEMS", "EŞYALAR": "ITEMS", "Güç Uzatıcı": "Power Extender", "Şef Kovucu": "Chef Repeller", "Sonraki koşu: kalkanla başla": "Next run: start with a shield", "Sonraki koşu: 10 sn mıknatıs": "Next run: 10 s magnet start", "Mıknatıs ve x2 süresi +1 sn": "Magnet and 2x last +1 s", "Şef daha çabuk geri çekilir": "The chef backs off faster", "Yeterli elmas yok": "Not enough gems", "Elmas aldın!": "Gems added!", "Satın alındı!": "Purchased!", "Envanter dolu": "Inventory full", "Başlangıç eşyaları kullanıldı!": "Starter items used!", "Üzüm": "Grapes", "Dikenli: yağ, buz ve un seni etkilemez": "Spiky: immune to oil, ice and flour", "Bereketli: her 4. altın çift sayılır": "Fruitful: every 4th coin counts double", "Yeterli altın yok": "Not enough coins", "Reklam şu an hazır değil, sonra dene": "Ad not ready, try again later", "Reklam gösterilemedi": "Could not show the ad", "MUTFAK": "KITCHEN", "BUZLUK": "FREEZER", "SALON": "DINING HALL", "FIRIN": "BAKERY", "Buz! Kayıyorsun!": "Ice! You are sliding!", "Un bulutu!": "Flour cloud!", "Kar topu!": "Snowball!", "Mutfaktasın!": "Welcome to the kitchen!", "Buzluk! Sarkıtlara dikkat!": "Freezer! Watch the icicles!", "Fırın! Un bulutlarına dikkat!": "Bakery! Watch the flour!" }, PAIRS = [["Sonraki hedef: ", "Next goal: "], [" puan", " pts"], ["En iyi:", "Best:"], ["GÜNLÜK ÖDÜL", "DAILY REWARD"], ["Görev tamamlandı!", "Mission complete!"], ["Mıknatıs", "Magnet"], ["x2 Puan", "2x Coins"], ["Kalkan", "Shield"], ["Ters kontrol", "Reversed"], ["DEVAM ET", "CONTINUE"], ["Kayıyor", "Slipping"], ["Un bulutu", "Flour"], ["SATIN AL", "BUY"], ["Envanter", "Owned"], ["Sv ", "Lv "], ["sn", "s"]];
+const EN = { "Müzik seviyesi": "Music volume", "Efekt seviyesi": "Effects volume", "Titreşim": "Vibration", "Kontrol hassasiyeti": "Swipe sensitivity", "FPS göstergesi": "FPS counter", "Ekran hep açık": "Keep screen on", "Oyuncu adı": "Player name", "Premium kontrol": "Premium check", "KONTROL": "CHECK", "Verileri sıfırla": "Reset data", "Gizlilik politikası": "Privacy policy", "AÇ": "OPEN", "Satın alımlar": "Purchases", "GERİ YÜKLE": "RESTORE", "SIFIRLA": "RESET", "EMİN MİSİN?": "ARE YOU SURE?", "Düşük": "Low", "Orta": "Medium", "Yüksek": "High", "Hassas": "Sensitive", "Rahat": "Relaxed", "Açık": "On", "Kapalı": "Off", "SES": "SOUND", "OYUN": "GAME", "HESAP": "ACCOUNT", "Öğretici": "Tutorial", "BAŞLAT": "START", "SKOR TABLOSU": "LEADERBOARD", "KOSTÜM": "COSTUMES", "SKOR": "SCORES", "CİHAZ": "DEVICE", "DÜNYA": "WORLD", "ADI DEĞİŞTİR": "CHANGE NAME", "Yükleniyor...": "Loading...", "Bağlanamadı": "Could not connect", "Dünya tablosu henüz ayarlanmadı": "World leaderboard is not set up yet", "Henüz skor yok. Oyna!": "No scores yet. Play!", "Dokun: tak / çıkar": "Tap: wear / remove", "Takılı": "Worn", "Sahip": "Owned", "BOŞLUĞA DÜŞTÜN!": "YOU FELL!", "Alev!": "Fire!", "Buz patladı! Kayıyorsun!": "Ice burst! Sliding!", "Çıkmayı başardın!": "You climbed out!", "Kalkan seni kurtardı!": "The shield saved you!", "Yapışkan": "Sticky", "Sos": "Sauce", "Sos fışkırdı!": "Sauce splash!", "Hamur! Yapıştın!": "Dough! You are stuck!", "HEDEFLER": "GOALS", "KAÇTIN!": "YOU ESCAPED!", "Ama şef hâlâ peşinde... devam!": "But the chef is still after you... keep going!", "Boşluğa düştün!": "You fell in the hole!", "OYNA": "PLAY", "TEKRAR": "RETRY", "MENÜ": "MENU", "YAKALANDIN!": "CAUGHT!", "ŞEFİN SPESYELİ OLDUN!": "YOU'RE THE CHEF'S SPECIAL!", "YENİ REKOR!": "NEW RECORD!", "MEYVE KAÇIŞI": "FRUIT RUN", "Şef peşinde! Engellerden kaç.": "The chef is after you! Dodge the hazards.", "Karakterini seç": "Choose your fruit", "DEMO SÜRÜM": "DEMO", "DURAKLATILDI": "PAUSED", "Devam için dokun veya P": "Tap or press P to resume", "ŞEF ÇOK YAKIN!": "CHEF IS CLOSE!", "TIKLA! TIKLA!": "TAP! TAP!", "KESME TAHTASINA TAKILDIN!": "STUCK ON THE CUTTING BOARD!", "ŞEFİN SPESYELİ": "CHEF'S SPECIAL", "YAKALADIM!": "GOTCHA!", "Şef yaklaştı!": "Chef got closer!", "Şefi atlattın!": "You shook off the chef!", "Yandın!": "You got burned!", "Kurtuldun!": "Free!", "Kalkan kırıldı!": "Shield broke!", "Yağ! Kontroller ters!": "Oil! Controls reversed!", "Krema pastası!": "Cream pie!", "Restoran salonuna geçtin!": "Welcome to the dining hall!", "Yeniden mutfaktasın!": "Back in the kitchen!", "Devam!": "Go!", "← → şerit   ↑ zıpla   ↓ kay": "← → lane   ↑ jump   ↓ slide", "Elma": "Apple", "Muz": "Banana", "Portakal": "Orange", "Çilek": "Strawberry", "Karpuz": "Watermelon", "Limon": "Lemon", "Sağlam: şef daha çabuk geri çekilir": "Sturdy: the chef backs off faster", "Kaygan: kayma çok daha uzun sürer": "Slippery: much longer slides", "Altın avcısı: altınları çeker, mıknatıs 2 kat": "Coin hunter: attracts coins, 2x magnet", "Sıçrar: çok daha yüksek zıplar": "Bouncy: jumps much higher", "Tank: koşuya kalkanla başlar": "Tank: starts with a shield", "Şanslı: güç artırıcılar 2 kat sık çıkar": "Lucky: power-ups appear twice as often", "GÖREVLER": "MISSIONS", "▶ REKLAMLA DEVAM ET": "▶ WATCH AD TO CONTINUE", "REKLAM (DEMO)": "AD (DEMO)", "AYARLAR": "SETTINGS", "BAŞLA": "START", "GERİ": "BACK", "Müzik": "Music", "Ses efektleri": "Sound effects", "Dil": "Language", "Grafik": "Graphics", "Açık": "On", "Kapalı": "Off", "Düşük": "Low", "Yüksek": "High", "Düşük grafik eski telefonlarda akıcılığı artırır": "Low graphics smooth out older phones", "Grafik: Düşük (Ayarlar)": "Graphics set to Low (see Settings)", "Sürüm 1.0": "Version 1.0", "Ananas": "Pineapple", "MARKET": "SHOP", "ELMAS ÇEVİR": "GET GEMS", "EŞYALAR": "ITEMS", "Güç Uzatıcı": "Power Extender", "Şef Kovucu": "Chef Repeller", "Sonraki koşu: kalkanla başla": "Next run: start with a shield", "Sonraki koşu: 10 sn mıknatıs": "Next run: 10 s magnet start", "Mıknatıs ve x2 süresi +1 sn": "Magnet and 2x last +1 s", "Şef daha çabuk geri çekilir": "The chef backs off faster", "Yeterli elmas yok": "Not enough gems", "Elmas aldın!": "Gems added!", "Satın alındı!": "Purchased!", "Envanter dolu": "Inventory full", "Başlangıç eşyaları kullanıldı!": "Starter items used!", "Üzüm": "Grapes", "Dikenli: yağ, buz ve un seni etkilemez": "Spiky: immune to oil, ice and flour", "Bereketli: her 4. altın çift sayılır": "Fruitful: every 4th coin counts double", "Yeterli altın yok": "Not enough coins", "Reklam şu an hazır değil, sonra dene": "Ad not ready, try again later", "Reklam gösterilemedi": "Could not show the ad", "MUTFAK": "KITCHEN", "BUZLUK": "FREEZER", "SALON": "DINING HALL", "FIRIN": "BAKERY", "Buz! Kayıyorsun!": "Ice! You are sliding!", "Un bulutu!": "Flour cloud!", "Kar topu!": "Snowball!", "Mutfaktasın!": "Welcome to the kitchen!", "Buzluk! Sarkıtlara dikkat!": "Freezer! Watch the icicles!", "Fırın! Un bulutlarına dikkat!": "Bakery! Watch the flour!" }, PAIRS = [["ALTINLARI İKİYE KATLA", "DOUBLE YOUR COINS"], ["HAZIRLIK", "PREP"], ["Başlangıçta ilk çarpmayı engeller", "Blocks the first hit at start"], ["Başlangıçta altınları çeker", "Pulls coins in at start"], ["Oyun başında kullan: ", "Use at start: "], ["AÇIK", "ON"], ["KAPALI", "OFF"], ["Kullanılan eşya koşu başında envanterden harcanır.", "Items are used from stock at the start of a run."], ["YOLDAŞLAR", "COMPANIONS"], ["HAFTALIK GÖREVLER", "WEEKLY TASKS"], ["ŞANS ÇARKI", "LUCKY WHEEL"], ["SEÇMEK İÇİN DOKUN", "TAP TO SELECT"], ["KİLİTLİ", "LOCKED"], ["SEÇİLİ ✓", "SELECTED ✓"], ["TAMAMLANDI ✓", "DONE ✓"], ["Sonraki hedef: ", "Next goal: "], [" puan", " pts"], ["En iyi:", "Best:"], ["GÜNLÜK ÖDÜL", "DAILY REWARD"], ["Görev tamamlandı!", "Mission complete!"], ["Mıknatıs", "Magnet"], ["x2 Puan", "2x Coins"], ["Kalkan", "Shield"], ["Ters kontrol", "Reversed"], ["DEVAM ET", "CONTINUE"], ["Kayıyor", "Slipping"], ["Un bulutu", "Flour"], ["SATIN AL", "BUY"], ["Envanter", "Owned"], ["Sv ", "Lv "], ["sn", "s"], ["GÜNLÜK", "DAILY"], ["HAFTALIK GÖREVLER", "WEEKLY TASKS"], ["ŞANS ÇARKI (BEDAVA)", "LUCKY WHEEL (FREE)"], ["REKLAMLA ÇEVİR", "SPIN WITH AD"], ["YARIN TEKRAR", "COME BACK TOMORROW"], ["ÇARK HAZIR!", "WHEEL READY!"], ["ÇEVRİLİYOR...", "SPINNING..."], ["Bugünün ödülü alındı", "Today's reward claimed"], ["SÜPER!", "CLOSE!"], ["SEÇİLİ", "SELECTED"], ["KALKAN", "SHIELD"], ["MIKNATIS", "MAGNET"], ["YOLDAŞ", "PET"], ["PAYLAŞ", "SHARE"]];
 function T(x) {
   if (LANG != "en") return x;
   if (EN[x]) return EN[x];
@@ -207,7 +224,7 @@ function gtoast() {
 }
 const DK = () => (/* @__PURE__ */ new Date()).toLocaleDateString("en-CA"), YK = () => new Date(Date.now() - 864e5).toLocaleDateString("en-CA");
 function dailyR() {
-  return dl == DK() ? 0 : 20 + 10 * Math.min(dl == YK() ? str : 0, 6);
+  return dl == DK() ? 0 : 20 + 10 * ((dl == YK() ? str : 0) % 7);
 }
 function claim() {
   const r = dailyR();
@@ -220,10 +237,11 @@ function claim() {
     gems += 1;
     ntoast(LANG == "en" ? "7-day streak!" : "7 günlük seri!", "+1 " + (LANG == "en" ? "gem" : "elmas"), "#006064");
   }
+  if (str % 7 == 0) petGive(0);
   sv();
   snd(700, 0.3, "triangle", 0.1, 500);
 }
-const NAT = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()), ADS = NAT, REVC = 50;
+const NAT = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()), ADS = NAT || GPX, REVC = 50;
 const ADCFG = { rid: "ca-app-pub-3940256099942544/5224354917", iid: "ca-app-pub-3940256099942544/1033173712", test: true };
 let adErr = "", adTry = 0, adReady = false, adBusy = false, adMsg = "", adMsgT = 0, adPend = null, adGot = 0;
 function adNote(m) {
@@ -319,7 +337,125 @@ async function adInit() {
   adLoad();
   iLoad();
 }
+const gpG = () => window.GamePix || null;
+let gpL = -1, gpLd = 0, gpS = 0, gpBusy = 0, gpPs = 0, gpNoAd = 0;
+const adOk = () => ADS && !(GPX && gpNoAd > Date.now());
+function gpxL(p) {
+  const G = gpG();
+  if (!GPX || !G || !G.lifecycle || gpLd) return;
+  p = Math.min(99, Math.round(p));
+  if (p > gpL) {
+    gpL = p;
+    try {
+      G.lifecycle.loading(p);
+    } catch (e) {
+    }
+  }
+}
+function gpxLoaded() {
+  if (!GPX || gpLd) return;
+  gpxBind();
+  gpLd = 1;
+  const G = gpG();
+  try {
+    if (G && G.lifecycle) {
+      G.lifecycle.loading(100);
+      G.lifecycle.loaded();
+    }
+  } catch (e) {
+  }
+}
+function gpxStart() {
+  if (!GPX || gpS) return;
+  gpS = 1;
+  const G = gpG();
+  try {
+    G && G.lifecycle && G.lifecycle.gameStart();
+  } catch (e) {
+  }
+}
+function gpxMoment() {
+  const G = gpG();
+  if (!GPX || !G || !gpLd) return;
+  try {
+    if (G.updateScore) G.updateScore(sc());
+    if (g.rec) {
+      G.happyMoment && G.happyMoment("new_record");
+    } else {
+      G.sadMoment && G.sadMoment("game_over");
+    }
+  } catch (e) {
+  }
+}
+function gpxReward(cb, rt) {
+  const G = gpG();
+  if (gpBusy) return;
+  const no = (m) => adNote((LANG == "en" ? "No ad available right now" : "Şu an reklam yok") + (m ? " [" + String(m).slice(0, 48) + "]" : ""));
+  if (!G || !G.ads) {
+    no("sdk");
+    return;
+  }
+  if (!gpLd) {
+    no("not loaded");
+    return;
+  }
+  gpBusy = 1;
+  let done = 0;
+  const fin = (ok, m) => {
+    if (done) return;
+    done = 1;
+    gpBusy = 0;
+    if (ok) {
+      gpNoAd = 0;
+      cb();
+      return;
+    }
+    try {
+      console.log("GamePix reward failed:", m);
+    } catch (e) {
+    }
+    if (!rt && !/superseded/i.test(m || "")) {
+      adNote(LANG == "en" ? "Loading ad..." : "Reklam yükleniyor...");
+      setTimeout(() => gpxReward(cb, 1), 3500);
+    } else {
+      gpNoAd = Date.now() + 6e4;
+      no(m);
+    }
+  };
+  setTimeout(() => fin(false, "timeout"), 2e4);
+  try {
+    G.ads.reward().then((r) => fin(!!(r && r.success), r && r.message), (e) => fin(false, e && e.message || "error"));
+  } catch (e) {
+    fin(false, "exception");
+  }
+}
+function gpxInter(cb) {
+  const G = gpG();
+  if (!G || !G.ads || !gpLd || gpBusy || ts.tr < 3 || ts.tr % 3 || Date.now() - lastAdT < 9e4) {
+    cb();
+    return;
+  }
+  gpBusy = 1;
+  lastAdT = Date.now();
+  let done = 0;
+  const fin = () => {
+    if (done) return;
+    done = 1;
+    gpBusy = 0;
+    cb();
+  };
+  setTimeout(fin, 2e4);
+  try {
+    G.ads.interstitial().then(fin, fin);
+  } catch (e) {
+    fin();
+  }
+}
 function showAd(cb) {
+  if (GPX) {
+    gpxReward(cb);
+    return;
+  }
   if (!AM) {
     adT = 3;
     adCb = cb;
@@ -363,7 +499,7 @@ function revive() {
 }
 function sv() {
   try {
-    localStorage.setItem("mk", JSON.stringify({ b: bank, h: have, dl, str, ms, lg: LANG, mu: mute ? 1 : 0, mo: musicOn ? 1 : 0, q: Q, v: 2, s: sel, gm: gems, iv: IV, up: UP, ts, gd, dv: DV, cf: CF, cs: own, ce: eq, sk: sown, se: seq, ob: obd, xp, bg, bs, en: ent, ec: ecl, lt: ltop, pn: pname, ud: uid }));
+    localStorage.setItem("mk", JSON.stringify({ b: bank, h: have, dl, str, ms, lg: LANG, mu: mute ? 1 : 0, mo: musicOn ? 1 : 0, q: Q, v: 2, s: sel, gm: gems, iv: IV, up: UP, ts, gd, dv: DV, cf: CF, cs: own, ce: eq, sk: sown, se: seq, ob: obd, xp, bg, bs, en: ent, ec: ecl, lt: ltop, pn: pname, ud: uid, pt: PET, wk: WKS, wd: WHD }));
   } catch (e) {
   }
 }
@@ -409,6 +545,80 @@ function burst(x, y, c, n, k) {
     const a = Math.random() * 6.28, v = (60 + Math.random() * 160) * k;
     g.pt.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80 * k, l: 0.4 + Math.random() * 0.4, c, r: 2 + Math.random() * 3 });
   }
+}
+let gpBound = 0;
+function gpxPause() {
+  if (st == "play" && !paused) {
+    paused = true;
+    gpPs = 1;
+  }
+  try {
+    AC && AC.suspend();
+  } catch (e) {
+  }
+}
+function gpxResume() {
+  if (gpPs) {
+    paused = false;
+    gpPs = 0;
+  }
+  try {
+    AC && AC.resume();
+  } catch (e) {
+  }
+}
+function gpxBind() {
+  if (!GPX || gpBound) return;
+  const G = window.GamePix;
+  if (!G) return;
+  try {
+    if (G.events && typeof G.events.on == "function") {
+      G.events.on("pause", gpxPause);
+      G.events.on("resume", gpxResume);
+      try {
+        G.events.on("soundOff", () => {
+          try {
+            AC && AC.suspend();
+          } catch (e) {
+          }
+        });
+        G.events.on("soundOn", () => {
+          try {
+            AC && AC.resume();
+          } catch (e) {
+          }
+        });
+      } catch (e) {
+      }
+      gpBound = 1;
+    }
+  } catch (e) {
+  }
+  try {
+    if (!G.pause) G.pause = gpxPause;
+    if (!G.resume) G.resume = gpxResume;
+    if (!G.soundOff) G.soundOff = () => {
+      try {
+        AC && AC.suspend();
+      } catch (e) {
+      }
+    };
+    if (!G.soundOn) G.soundOn = () => {
+      try {
+        AC && AC.resume();
+      } catch (e) {
+      }
+    };
+  } catch (e) {
+  }
+}
+if (GPX) {
+  gpxBind();
+  let n = 0;
+  const iv = setInterval(() => {
+    gpxBind();
+    if (gpBound || ++n > 40) clearInterval(iv);
+  }, 250);
 }
 const sleepAll = (h) => {
   if (h && st == "play") paused = true;
@@ -497,6 +707,11 @@ function pills() {
   ctx.roundRect(10, 10, 118, 36, 18);
   ctx.roundRect(136, 10, 118, 36, 18);
   ctx.fill();
+  if (Q != "low") {
+    ctx.strokeStyle = "rgba(255,255,255,.16)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
   coinI(30, 28, 9);
   tx("" + bank, 46, 36, 20, "#ffc107", "left");
   gem(156, 28, 11);
@@ -601,20 +816,23 @@ function lock(x, y, k) {
   ctx.restore();
 }
 function newGame() {
+  gpxStart();
   reset();
   g.cd = 2.4;
-  if (sel == 4) g.shd = 1;
+  if (sel == 4 || PET.s == 1) g.shd = 1;
   let u = 0;
-  if (IV[0] > 0 && !g.shd) {
+  g.rb = ts.bd;
+  if (PREU && IV[0] > 0 && !g.shd) {
     IV[0]--;
     g.shd = 1;
     u = 1;
   }
-  if (IV[1] > 0) {
+  if (PREU && IV[1] > 0) {
     IV[1]--;
     g.mag = 10 + UP[0];
     u = 1;
   }
+  if (PET.s == 2) g.mag = Math.max(g.mag || 0, 6);
   if (u) {
     g.msg = "Başlangıç eşyaları kullanıldı!";
     g.msgT = 4.5;
@@ -622,17 +840,19 @@ function newGame() {
   }
   st = "play";
 }
-const sc = () => Math.floor(g.d) + g.coins * 10;
+const sc = () => Math.floor(g.d) + g.coins * 10 + (g.nb || 0) + (g.bo || 0);
 function over(c) {
   if (st == "over") return;
   const dc = g.coins - (g.bk || 0);
   bank += dc + (ent.premium ? Math.floor(dc * 0.25) : 0);
   ts.tc += dc;
   ts.tr++;
+  if (ts.tr == 3) notifAsk();
   ts.bd = Math.max(ts.bd, Math.floor(g.d));
   g.bk = g.coins;
   MCHK();
   GCHK();
+  wkAdd();
   sv();
   snd(300, 0.6, "triangle", 0.12, -220);
   st = "over";
@@ -650,6 +870,7 @@ function over(c) {
   }
   lbAdd(s);
   progress(s);
+  gpxMoment();
 }
 function fall(o) {
   g.fall = 0.95;
@@ -677,6 +898,9 @@ function vib(n) {
   }
 }
 function hit() {
+  g.nmc = 0;
+  g.cmb = 0;
+  g.mu = 1;
   vib(90);
   snd(140, 0.3, "sawtooth", 0.15, -90);
   burst(CX + g.px * LW, GY - 50, "#ff5252", 14);
@@ -712,13 +936,665 @@ function coinRow(used) {
   }
 }
 const GJ = () => ({ jt: Array.from({ length: 20 }, () => Math.random()) });
+function goldRun() {
+  g.gold = g.d + 170;
+  g.gi = 0;
+  g.msg = LANG == "en" ? "GOLD RUSH!" : "ALTIN KOŞUSU!";
+  g.msgT = 2.5;
+  snd(900, 0.4, "triangle", 0.1, 500);
+  g.ob = g.ob.filter((o) => o.z < 24 || o.vol);
+  g.co = g.co.filter((c) => c.k || c.z < 24);
+}
+function goldSpawn() {
+  for (let i = 0; i < 6; i++) g.co.push({ l: Math.round(Math.sin((g.gi + i) * 0.75)), z: 70 + i * 2.6 });
+  g.gi += 6;
+}
 function spawn() {
+  if (g.gold > g.d) {
+    goldSpawn();
+    return;
+  }
   const n0 = g.ob.length;
   spawn0();
   for (let i = n0; i < g.ob.length; i++) {
     const o = g.ob[i];
     g.co = g.co.filter((c) => c.k || !((o.t == "stove" || c.l === o.l) && Math.abs(c.z - o.z) < 8));
   }
+}
+const WTK = [{ k: "m", n: 3e3, t: "Bu hafta 3000 m koş", r: ["c", 150] }, { k: "c", n: 400, t: "Bu hafta 400 altın topla", r: ["g", 1] }, { k: "n", n: 15, t: "15 kıl payı kaçış yap", r: ["c", 100] }, { k: "r", n: 12, t: "Bu hafta 12 oyun oyna", r: ["c", 120] }, { k: "j", n: 80, t: "80 kez zıpla", r: ["c", 80] }, { k: "b", n: 1500, t: "Tek oyunda 1500 m koş", r: ["g", 2] }];
+const WSEG = [["c", 30], ["g", 1], ["c", 50], ["s", 1], ["c", 80], ["m", 1], ["c", 150], ["p", 1]], WWT = [22, 9, 20, 12, 15, 12, 3, 3], PETN = ["Ekmek", "Yumurta", "Peynir"], PETH = ["7. gün ödülü", "Şans çarkı", "Haftalık görevler"], PETD = ["Her 5. altın çift", "Kalkanla başla", "Mıknatıs verir"];
+function wkTasks() {
+  const w = WK();
+  return [0, 1, 2].map((i) => (w + i * 2) % 6);
+}
+function wkSync() {
+  if (WKS.w !== WK()) WKS = { w: WK(), p: { m: 0, c: 0, n: 0, r: 0, j: 0, b: 0 }, d: [0, 0, 0], all: 0 };
+}
+function rwGive(r) {
+  if (r[0] == "c") bank += r[1];
+  else gems += r[1];
+}
+function rwTxt(r) {
+  return "+" + r[1] + (r[0] == "c" ? " altın" : " elmas");
+}
+function petGive(i) {
+  if (i < 0 || PET.o[i]) return false;
+  PET.o[i] = 1;
+  if (PET.s < 0) PET.s = i;
+  ntoast("Yeni yoldaş: " + PETN[i] + "!", PETD[i], "#ad1457");
+  return true;
+}
+function wkChk() {
+  wkSync();
+  const ts2 = wkTasks();
+  ts2.forEach((ti, i) => {
+    const t = WTK[ti];
+    if (!WKS.d[i] && WKS.p[t.k] >= t.n) {
+      WKS.d[i] = 1;
+      rwGive(t.r);
+      ntoast("Haftalık görev tamam!", rwTxt(t.r), "#1b5e20");
+    }
+  });
+  if (!WKS.all && WKS.d.every((x) => x)) {
+    WKS.all = 1;
+    gems += 2;
+    ntoast("Tüm haftalık görevler!", "+2 elmas", "#006064");
+    petGive(2);
+  }
+}
+function wkAdd() {
+  wkSync();
+  const p = WKS.p, m = Math.floor(g.d);
+  p.m += m - (g.wm || 0);
+  g.wm = m;
+  p.c += g.coins - (g.wc || 0);
+  g.wc = g.coins;
+  p.n += (g.nm || 0) - (g.wn || 0);
+  g.wn = g.nm || 0;
+  p.j += g.cj - (g.wj || 0);
+  g.wj = g.cj;
+  if (!g.wr) {
+    g.wr = 1;
+    p.r++;
+  }
+  p.b = Math.max(p.b, m);
+  wkChk();
+  sv();
+}
+const wh = { a: 0, sp: 0, t: 0, dur: 3.6, from: 0, delta: 0, idx: 0 };
+function whFree() {
+  return WHD.d != DK();
+}
+function whLeft() {
+  return WHD.d == DK() ? Math.max(0, 3 - WHD.x) : 0;
+}
+function hubSpin() {
+  if (wh.sp) return;
+  if (whFree()) {
+    WHD.d = DK();
+    WHD.x = 0;
+    hubGo();
+  } else if (whLeft() > 0) {
+    showAd(() => {
+      WHD.x++;
+      hubGo();
+    });
+  } else adNote("Yarın tekrar gel!");
+}
+function hubGo() {
+  let r = Math.random() * WWT.reduce((a, b) => a + b, 0), i = 0;
+  for (; i < 7; i++) {
+    r -= WWT[i];
+    if (r <= 0) break;
+  }
+  wh.idx = i;
+  wh.from = (wh.a % 6.2832 + 6.2832) % 6.2832;
+  const tgt = ((-i * Math.PI / 4 + (Math.random() - 0.5) * 0.5) % 6.2832 + 6.2832) % 6.2832;
+  wh.delta = ((tgt - wh.from) % 6.2832 + 6.2832) % 6.2832 + 6.2832 * 5;
+  wh.t = 0;
+  wh.sp = 1;
+  const s = WSEG[i];
+  let txt;
+  if (s[0] == "c") {
+    bank += s[1];
+    txt = "+" + s[1] + " altın";
+  } else if (s[0] == "g") {
+    gems += s[1];
+    txt = "+" + s[1] + " elmas";
+  } else if (s[0] == "s") {
+    IV[0]++;
+    txt = "+1 Kalkan";
+  } else if (s[0] == "m") {
+    IV[1]++;
+    txt = "+1 Mıknatıs";
+  } else {
+    const f = [0, 1, 2].find((x) => !PET.o[x]);
+    if (f === void 0) {
+      gems += 3;
+      txt = "+3 elmas";
+    } else {
+      PET.o[f] = 1;
+      if (PET.s < 0) PET.s = f;
+      txt = "Yoldaş: " + PETN[f];
+    }
+  }
+  wh.txt = txt;
+  sv();
+}
+function hubTick(dt) {
+  wh.t += dt;
+  const u = Math.min(1, wh.t / wh.dur);
+  wh.a = wh.from + wh.delta * (1 - Math.pow(1 - u, 3));
+  if (wh.t % 0.25 < dt) snd(300 + u * -120, 0.03, "square", 0.03);
+  if (u >= 1) {
+    wh.sp = 0;
+    ntoast("Çark: " + wh.txt, "", "#6a1b9a");
+    snd(780, 0.3, "triangle", 0.1, 400);
+  }
+}
+function petDraw(i, x, y, r) {
+  ctx.save();
+  ctx.translate(x, y);
+  const eye = (ex, ey) => {
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(ex, ey, r * 0.2, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = "#212121";
+    ctx.beginPath();
+    ctx.arc(ex + r * 0.04, ey + r * 0.02, r * 0.1, 0, 7);
+    ctx.fill();
+  }, smile = (yy) => {
+    ctx.strokeStyle = "#5d4037";
+    ctx.lineWidth = Math.max(1.2, r * 0.08);
+    ctx.beginPath();
+    ctx.arc(0, yy, r * 0.22, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+  };
+  ctx.fillStyle = "rgba(0,0,0,.2)";
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.95, r * 0.9, r * 0.2, 0, 0, 7);
+  ctx.fill();
+  if (i == 0) {
+    ctx.fillStyle = "#d8a35d";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.25, r * 0.8, 0, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#b57a35";
+    ctx.lineWidth = Math.max(1.2, r * 0.1);
+    ctx.beginPath();
+    for (const dx of [-0.55, 0, 0.55]) {
+      ctx.moveTo(dx * r - r * 0.18, -r * 0.62);
+      ctx.lineTo(dx * r + r * 0.1, -r * 0.15);
+    }
+    ctx.stroke();
+    eye(-r * 0.35, r * 0.05);
+    eye(r * 0.35, r * 0.05);
+    smile(r * 0.2);
+  } else if (i == 1) {
+    ctx.fillStyle = "#fffde7";
+    ctx.strokeStyle = "#e0d6a8";
+    ctx.lineWidth = Math.max(1.2, r * 0.08);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.8, r, 0, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+    eye(-r * 0.3, -r * 0.1);
+    eye(r * 0.3, -r * 0.1);
+    ctx.fillStyle = "rgba(255,138,128,.55)";
+    ctx.beginPath();
+    ctx.arc(-r * 0.5, r * 0.2, r * 0.13, 0, 7);
+    ctx.arc(r * 0.5, r * 0.2, r * 0.13, 0, 7);
+    ctx.fill();
+    smile(r * 0.15);
+  } else {
+    ctx.fillStyle = "#ffca28";
+    ctx.strokeStyle = "#f9a825";
+    ctx.lineWidth = Math.max(1.2, r * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(-r * 1.1, r * 0.8);
+    ctx.lineTo(r * 1.1, r * 0.8);
+    ctx.lineTo(r * 0.9, -r * 0.2);
+    ctx.quadraticCurveTo(0, -r * 1.1, -r * 1.1, r * 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#f9a825";
+    for (const [hx, hy, hr] of [[0.55, 0.45, 0.16], [-0.7, 0.55, 0.12], [0.7, 0, 0.1]]) {
+      ctx.beginPath();
+      ctx.arc(hx * r, hy * r, hr * r, 0, 7);
+      ctx.fill();
+    }
+    eye(-r * 0.3, r * 0.1);
+    eye(r * 0.1, r * 0.1);
+    smile(r * 0.38);
+  }
+  ctx.restore();
+}
+var PREU = 1;
+const EVT = [["Yılbaşı", "New Year", ["12-20", "01-04"], ["#e53935", "#43a047", "#fff"], 1], ["23 Nisan", "April 23", ["04-20", "04-24"], ["#e30a17", "#fff"], 0], ["19 Mayıs", "May 19", ["05-17", "05-20"], ["#e30a17", "#fff"], 0], ["30 Ağustos", "Aug 30", ["08-27", "08-31"], ["#e30a17", "#fff"], 0], ["29 Ekim", "Oct 29", ["10-26", "10-30"], ["#e30a17", "#fff"], 0]], EVA = GPX ? [] : [["Ramazan Bayramı", "Eid al-Fitr", ["2027-03-08", "2027-03-12"]], ["Ramazan Bayramı", "Eid al-Fitr", ["2028-02-25", "2028-02-29"]], ["Kurban Bayramı", "Eid al-Adha", ["2027-05-15", "2027-05-20"]], ["Kurban Bayramı", "Eid al-Adha", ["2028-05-03", "2028-05-08"]]];
+function evNow() {
+  const n = /* @__PURE__ */ new Date(), Y = n.getFullYear(), md = ("0" + (n.getMonth() + 1)).slice(-2) + "-" + ("0" + n.getDate()).slice(-2), ymd = Y + "-" + md;
+  for (const e of EVA) if (ymd >= e[2][0] && ymd <= e[2][1]) return { n: e[0], e: e[1], c: ["#2e7d32", "#ffd54f", "#fff"], s: 0, id: e[0] + e[2][0], yr: Y, end: /* @__PURE__ */ new Date(e[2][1] + "T23:59:59") };
+  for (const e of EVT) {
+    const a = e[2][0], b = e[2][1], wrap = a > b, ok = wrap ? md >= a || md <= b : md >= a && md <= b;
+    if (ok) {
+      const ey = wrap && md >= a ? Y + 1 : Y;
+      return { n: e[0], e: e[1], c: e[3], s: e[4], id: e[0] + (wrap && md < a ? Y - 1 : Y), yr: wrap ? ey : Y, end: /* @__PURE__ */ new Date(ey + "-" + b + "T23:59:59") };
+    }
+  }
+  return null;
+}
+const EVC = evNow();
+function evGift() {
+  if (!EVC) return;
+  try {
+    if (localStorage.getItem("mk_ev") == EVC.id) return;
+    localStorage.setItem("mk_ev", EVC.id);
+  } catch (e) {
+    return;
+  }
+  bank += 100;
+  sv();
+  ntoast(EVC.s ? LANG == "en" ? "WELCOME " + EVC.yr + "!" : "HOŞ GELDİN " + EVC.yr + "!" : LANG == "en" ? EVC.e + " GIFT" : EVC.n.toUpperCase() + " HEDİYESİ", "+100 " + (LANG == "en" ? "coins" : "altın"), "#c62828");
+}
+setTimeout(evGift, 3500);
+function evOn() {
+  return !!(EVC && EVC.s == 1);
+}
+function evFx() {
+  if (!EVC || tut.on || st != "play" && st != "menu") return;
+  const cl = EVC.c, lo = Q == "low";
+  if (lo && !EVC.s) return;
+  const N = lo ? 9 : 24;
+  for (let i = 0; i < N; i++) {
+    const ph = (i * 0.173 + g.t * (EVC.s ? 0.1 : 0.2)) % 1, x = ((i * 57.3 + Math.sin(g.t * 0.8 + i) * 24) % W + W) % W, y = ph * H;
+    if (EVC.s) {
+      ctx.fillStyle = "rgba(255,255,255,.8)";
+      ctx.beginPath();
+      ctx.arc(x, y, 2 + i % 3, 0, 7);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = cl[i % cl.length];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(g.t * 3 + i);
+      ctx.fillRect(-3, -2, 7, 4);
+      ctx.restore();
+    }
+  }
+  if (EVC.s && !lo) {
+    const C = ["#e53935", "#ffd54f", "#43a047", "#29b6f6", "#ec407a"];
+    ctx.strokeStyle = "#1b5e20";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const x = i * W / 14, y = 6 + Math.sin(i * Math.PI) * 4 + Math.abs(Math.sin(i * 0.5)) * 5;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    for (let i = 0; i <= 14; i++) {
+      const x = i * W / 14, y = 6 + Math.sin(i * Math.PI) * 4 + Math.abs(Math.sin(i * 0.5)) * 5, on = Math.sin(g.t * 3 + i * 1.7) > -0.2;
+      ctx.globalAlpha = on ? 1 : 0.4;
+      ctx.fillStyle = C[i % 5];
+      ctx.beginPath();
+      ctx.arc(x, y + 6, 5, 0, 7);
+      ctx.fill();
+      if (on) {
+        ctx.globalAlpha = 0.25;
+        ctx.beginPath();
+        ctx.arc(x, y + 6, 10, 0, 7);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+var EVPV = -1, EVO = 0, EVW = 0;
+try {
+  EVO = +localStorage.getItem("mk_evo") || 0;
+  EVW = +localStorage.getItem("mk_evw") || 0;
+} catch (e) {
+}
+const EVI = [["Noel Baba Şapkası", "Santa Hat", 150, 0], ["Yılbaşı Atkısı", "Holiday Scarf", 150, 0], ["Işıklı Çam Şapkası", "Lit Tree Hat", 0, 8]];
+function evSv() {
+  try {
+    localStorage.setItem("mk_evo", EVO);
+    localStorage.setItem("mk_evw", EVW);
+  } catch (e) {
+  }
+}
+function evAcc(r, cy) {
+  const m = EVPV >= 0 ? 1 << EVPV : evOn() ? EVW : 0;
+  if (!m) return;
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(0,0,0,.45)";
+  if (m & 2) {
+    ctx.fillStyle = "#c62828";
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.85, cy + r * 0.62, r * 1.7, r * 0.26, r * 0.13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#2e7d32";
+    for (let i = 0; i < 4; i++) ctx.fillRect(-r * 0.7 + i * r * 0.4, cy + r * 0.64, r * 0.14, r * 0.22);
+    ctx.fillStyle = "#c62828";
+    ctx.beginPath();
+    ctx.roundRect(r * 0.35, cy + r * 0.8, r * 0.26, r * 0.6, r * 0.08);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#2e7d32";
+    ctx.fillRect(r * 0.37, cy + r * 1, r * 0.22, r * 0.1);
+  }
+  if (m & 4) {
+    ctx.fillStyle = "#2e7d32";
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.78, cy - r * 0.8);
+    ctx.lineTo(r * 0.78, cy - r * 0.8);
+    ctx.lineTo(0, cy - r * 1.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#388e3c";
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.52, cy - r * 1.3);
+    ctx.lineTo(r * 0.52, cy - r * 1.3);
+    ctx.lineTo(0, cy - r * 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    const C = ["#e53935", "#ffd54f", "#29b6f6", "#ec407a", "#fff"], P = [[-0.4, -0.95], [0.38, -1], [0, -1.2], [-0.2, -1.55], [0.2, -1.5]];
+    P.forEach((q, i) => {
+      ctx.globalAlpha = Math.sin(g.t * 4 + i * 1.9) > -0.3 ? 1 : 0.35;
+      ctx.fillStyle = C[i];
+      ctx.beginPath();
+      ctx.arc(q[0] * r, cy + q[1] * r, r * 0.07, 0, 7);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffd54f";
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.1 : r * 0.24;
+      ctx.lineTo(Math.cos(a) * q, cy - r * 2.05 + Math.sin(a) * q);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (m & 1) {
+    ctx.fillStyle = "#d32f2f";
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.7, cy - r * 0.78);
+    ctx.quadraticCurveTo(-r * 0.5, cy - r * 1.8, r * 0.55, cy - r * 1.75);
+    ctx.quadraticCurveTo(r * 0.45, cy - r * 1.3, r * 0.75, cy - r * 0.78);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.85, cy - r * 0.98, r * 1.7, r * 0.3, r * 0.15);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(r * 0.58, cy - r * 1.75, r * 0.17, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function recLine() {
+  if (st != "play" || tut.on || !(g.rb > 200) || g.d >= g.rb) return;
+  const z = g.rb - g.d;
+  if (z < 0.5 || z > 44) return;
+  const s = S(z), y = Yz(z), x0 = Xz(-1.6, z), x1 = Xz(1.6, z), h = 16 * s, n = 12, w = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = i % 2 ? "#fff" : "#ffc107";
+    ctx.fillRect(x0 + i * w, y - h, w + 1, h / 2);
+    ctx.fillStyle = i % 2 ? "#ffc107" : "#fff";
+    ctx.fillRect(x0 + i * w, y - h / 2, w + 1, h / 2);
+  }
+  if (s > 0.3) tx((LANG == "en" ? "RECORD " : "REKOR ") + Math.floor(g.rb) + " m", CX, y - h - 12 * s, Math.max(10, 22 * s), "#ffd54f");
+}
+const LN = (() => {
+  try {
+    return window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? Capacitor.registerPlugin("LocalNotifications") : null;
+  } catch (e) {
+    return null;
+  }
+})();
+async function notifAsk() {
+  if (!LN) return;
+  try {
+    const p = await LN.checkPermissions();
+    if (p.display == "prompt" || p.display == "prompt-with-rationale") await LN.requestPermissions();
+  } catch (e) {
+  }
+}
+async function notifSched() {
+  if (!LN) return;
+  try {
+    const p = await LN.checkPermissions();
+    if (p.display != "granted") return;
+    await LN.cancel({ notifications: [{ id: 1 }] });
+    await LN.schedule({ notifications: [{ id: 1, title: "Escape from the Chef", body: LANG == "en" ? "Your daily reward and lucky wheel are ready! The chef is waiting." : "Günlük ödülün ve şans çarkın hazır! Şef seni bekliyor.", smallIcon: "ic_stat_chef", schedule: { at: new Date(Date.now() + 20 * 36e5), allowWhileIdle: true } }] });
+  } catch (e) {
+  }
+}
+async function notifCancel() {
+  if (!LN) return;
+  try {
+    await LN.cancel({ notifications: [{ id: 1 }] });
+  } catch (e) {
+  }
+}
+const SIDE = [[42, 340], [42, 440], [438, 340], [438, 440], [438, 540]], SIDEL = [["GÜNLÜK", "Daily"], ["ÇARK", "Wheel"], ["YOLDAŞ", "Pets"], ["GÖREV", "Tasks"], ["YILBAŞI", "New Year"]];
+var hubT = 0;
+const HUBN = ["GÜNLÜK ÖDÜL", "ŞANS ÇARKI", "YOLDAŞLAR", "HAFTALIK GÖREVLER", "YILBAŞI ÖZEL"];
+function drawHub() {
+  wkSync();
+  tx(HUBN[hubT], CX, 86, hubT == 3 ? 32 : 40, "#ffd54f");
+  pills();
+  if (hubT == 0) {
+    ctx.save();
+    ctx.translate(0, 60);
+    const done = dl == DK() ? (str - 1) % 7 + 1 : (dl == YK() ? str : 0) % 7, today = dl == DK() ? -1 : done;
+    for (let i = 0; i < 7; i++) {
+      const x = 14 + i * 66.5, y = 106, d = i < done, t = i == today;
+      ctx.fillStyle = d ? "rgba(67,160,71,.55)" : t ? "rgba(255,193,7,.55)" : "rgba(255,255,255,.12)";
+      ctx.beginPath();
+      ctx.roundRect(x, y, 62, 74, 12);
+      ctx.fill();
+      if (t) {
+        ctx.strokeStyle = "#ffd54f";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      tx("GÜN " + (i + 1), x + 31, y + 17, 12, "#fff");
+      if (d) tx("✓", x + 31, y + 48, 28, "#a5d6a7");
+      else if (i == 6) {
+        gem(x + 31, y + 40, 11);
+      } else coinI(x + 31, y + 40, 10);
+      tx(i == 6 ? "+" + (20 + 10 * i) + " +1" : "" + (20 + 10 * i), x + 31, y + 66, i == 6 ? 11 : 14, d ? "#c8e6c9" : "#fff");
+    }
+    if (dailyR()) btn(110, 188, 260, 40, "AL +" + dailyR(), "#ef6c00", 22);
+    else tx("Bugünün ödülü alındı ✓", CX, 214, 16, "#a5d6a7");
+    tx("Her gün gir, seri bozulmasın. 7. günde elmas + yoldaş!", CX, 262, 14, "rgba(255,255,255,.8)");
+    ctx.restore();
+  }
+  if (hubT == 1) {
+    const cx = CX, cy = 312, r = 66;
+    ctx.save();
+    ctx.translate(CX, 330);
+    ctx.scale(1.4, 1.4);
+    ctx.translate(-CX, -312);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(wh.a);
+    const cols = ["#ffb300", "#26c6da", "#ef6c00", "#29b6f6", "#8e24aa", "#43a047", "#e53935", "#ec407a"];
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = cols[i];
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, i * Math.PI / 4 - Math.PI / 2 - Math.PI / 8, i * Math.PI / 4 - Math.PI / 2 + Math.PI / 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.55)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.save();
+      ctx.rotate(i * Math.PI / 4);
+      const s = WSEG[i];
+      if (s[0] == "c") {
+        tx("" + s[1], 0, -r * 0.62, 14, "#fff");
+      } else if (s[0] == "g") {
+        gem(0, -r * 0.7, 8);
+        tx("x" + s[1], 0, -r * 0.38, 12, "#fff");
+      } else tx(s[0] == "s" ? "KALKAN" : s[0] == "m" ? "MIKNATIS" : "YOLDAŞ", 0, -r * 0.62, 11, "#fff");
+      ctx.restore();
+    }
+    ctx.fillStyle = "#3e2723";
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#ffd54f";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 2, 0, 7);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "#b71c1c";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 11, cy - r - 14);
+    ctx.lineTo(cx + 11, cy - r - 14);
+    ctx.lineTo(cx, cy - r + 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    const fr = whFree(), lf = whLeft();
+    btn(120, 490, 240, 44, wh.sp ? "ÇEVRİLİYOR..." : fr ? "ŞANS ÇARKI (BEDAVA)" : lf > 0 ? "REKLAMLA ÇEVİR (" + lf + ")" : "YARIN TEKRAR", "#e91e63", 18);
+    tx(fr ? "Günde 1 bedava + 3 reklamlı çevirme" : "Bugünkü ek çevirme: " + lf + "/3", CX, 556, 13, "rgba(255,255,255,.8)");
+  }
+  if (hubT == 4) {
+    const dl2 = EVC && EVC.end ? Math.max(0, Math.ceil((EVC.end - /* @__PURE__ */ new Date()) / 864e5)) : 0;
+    tx(LANG == "en" ? "Welcome " + (EVC ? EVC.yr : "") + "! Special costumes, " + dl2 + " day(s) left" : "Hoş geldin " + (EVC ? EVC.yr : "") + "! Özel kostümler, " + dl2 + " gün kaldı", CX, 122, 14, "#fff");
+    for (let i = 0; i < 3; i++) {
+      const y = 146 + i * 166, it = EVI[i], ow = EVO >> i & 1, on = EVW >> i & 1;
+      ctx.fillStyle = on ? "rgba(67,160,71,.4)" : "rgba(255,255,255,.14)";
+      ctx.beginPath();
+      ctx.roundRect(30, y, 420, 150, 16);
+      ctx.fill();
+      if (on) {
+        ctx.strokeStyle = "#a5d6a7";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      EVPV = i;
+      ctx.save();
+      fruit(sel, 110, y + 100, 46, g.run, 0, 0);
+      ctx.restore();
+      EVPV = -1;
+      tx(it[LANG == "en" ? 1 : 0], 300, y + 36, 20, "#fff");
+      if (ow) {
+        btn(220, y + 70, 160, 40, on ? LANG == "en" ? "REMOVE" : "ÇIKAR" : LANG == "en" ? "WEAR" : "TAK", on ? "#546e7a" : "#43a047", 18);
+        tx(LANG == "en" ? "Yours" : "Sende", 300, y + 130, 13, "#a5d6a7");
+      } else {
+        ctx.fillStyle = "#ef6c00";
+        ctx.beginPath();
+        ctx.roundRect(220, y + 70, 160, 40, 12);
+        ctx.fill();
+        tx((LANG == "en" ? "BUY " : "AL ") + (it[3] ? it[3] + " ◆" : it[2] + " ●"), 300, y + 91, 18, "#fff");
+        tx(LANG == "en" ? "Only during the event" : "Sadece etkinlikte alınır", 300, y + 130, 12, "rgba(255,255,255,.7)");
+      }
+    }
+  }
+  if (hubT == 2) {
+    for (let i = 0; i < 3; i++) {
+      const x = 30, y = 120 + i * 160, o = PET.o[i], sl = PET.s == i;
+      ctx.fillStyle = o ? sl ? "rgba(67,160,71,.5)" : "rgba(255,255,255,.16)" : "rgba(0,0,0,.3)";
+      ctx.beginPath();
+      ctx.roundRect(x, y, 420, 140, 16);
+      ctx.fill();
+      if (sl) {
+        ctx.strokeStyle = "#a5d6a7";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = o ? 1 : 0.35;
+      petDraw(i, x + 70, y + 78, 36);
+      ctx.globalAlpha = 1;
+      tx(PETN[i], x + 250, y + 40, 26, o ? "#fff" : "#90a4ae");
+      tx(o ? PETD[i] : PETH[i], x + 250, y + 78, 15, o ? "#c8e6c9" : "#78909c");
+      tx(o ? sl ? "SEÇİLİ ✓" : "SEÇMEK İÇİN DOKUN" : "KİLİTLİ", x + 250, y + 110, 14, o ? "#fff" : "#90a4ae");
+    }
+  }
+  if (hubT == 3) {
+    const tk = wkTasks();
+    tk.forEach((ti, i) => {
+      const t = WTK[ti], y = 130 + i * 96, v = Math.min(t.n, WKS.p[t.k] || 0), dn = WKS.d[i];
+      ctx.fillStyle = dn ? "rgba(67,160,71,.4)" : "rgba(255,255,255,.12)";
+      ctx.beginPath();
+      ctx.roundRect(14, y, 452, 84, 14);
+      ctx.fill();
+      tx(t.t, 28, y + 24, 18, "#fff", "left");
+      tx(rwTxt(t.r), 452, y + 24, 16, "#ffd54f", "right");
+      tx(dn ? "TAMAMLANDI ✓" : v + " / " + t.n, 28, y + 50, 15, dn ? "#a5d6a7" : "#fff", "left");
+      ctx.fillStyle = "rgba(0,0,0,.35)";
+      ctx.fillRect(28, y + 62, 424, 10);
+      ctx.fillStyle = dn ? "#66bb6a" : "#ffc107";
+      ctx.fillRect(28, y + 62, 424 * v / t.n, 10);
+    });
+    tx("Üçünü de bitir: 2 elmas + Peynir yoldaşı!", CX, 440, 15, "#fff");
+    tx(WKS.all ? "Bu haftanın büyük ödülü alındı ✓" : "Görevler her hafta yenilenir", CX, 466, 13, "rgba(255,255,255,.7)");
+  }
+  btn(120, 700, 240, 52, "GERİ", "#5e35b1");
+}
+async function shareScore() {
+  const text = LANG == "en" ? "I scored " + sc() + " in ESCAPE FROM THE CHEF! Can you beat me?" : "ESCAPE FROM THE CHEF oyununda " + sc() + " puan yaptım! Sen geçebilir misin?";
+  try {
+    if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) {
+      await Capacitor.registerPlugin("Share").share({ title: "ESCAPE FROM THE CHEF", text, dialogTitle: LANG == "en" ? "Share" : "Paylaş" });
+      return;
+    }
+  } catch (e) {
+    if (/cancel/i.test(e && e.message || "")) return;
+  }
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "ESCAPE FROM THE CHEF", text });
+      return;
+    }
+  } catch (e) {
+    if (e && e.name == "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    adNote(LANG == "en" ? "Copied to clipboard" : "Panoya kopyalandı");
+  } catch (e) {
+    adNote(LANG == "en" ? "Could not share" : "Paylaşılamadı");
+  }
+}
+const NMO = ["pot", "board", "shelf", "table", "oil", "ice", "flour", "chair", "mouse", "hang"];
+function nmPop(t) {
+  if (Q == "high") {
+    g.pop = g.pop || [];
+    if (g.pop.length < 5) g.pop.push({ x: CX + g.px * LW, y: GY - 150, l: 0.9, t });
+  } else {
+    g.msg = t;
+    g.msgT = 0.7;
+  }
+}
+function volley() {
+  const L = [-1, 0, 1].sort(() => Math.random() - 0.5), zi = ZN();
+  g.msg = [["ŞEF TEPSİ FIRLATIYOR!", "CHEF THROWS TRAYS!"], ["ŞEF BUZ ATIYOR!", "CHEF THROWS ICE!"], ["ŞEF PASTA FIRLATIYOR!", "CHEF THROWS CAKES!"], ["ŞEF ATEŞ TOPU ATIYOR!", "CHEF THROWS FIREBALLS!"]][zi][LANG == "en" ? 1 : 0];
+  g.msgT = 1.8;
+  snd(180, 0.4, "sawtooth", 0.08, -60);
+  g.ob.push({ t: "roll", l: L[0], z: 58, zi, rv: 8, vol: 1 }, { t: "roll", l: L[1], z: 72, zi, rv: 8, vol: 1 }, { t: "roll", l: L[0], z: 98, zi, rv: 8, vol: 1 });
+  g.nx = Math.max(g.nx, 16);
 }
 function spawn0() {
   const z = ZN(), df = Math.min(1, g.d / 3600), r = Math.random(), L = [-1, 0, 1].sort(() => Math.random() - 0.5), used = /* @__PURE__ */ new Set(), P = (t, l, x) => {
@@ -865,7 +1741,8 @@ function update(dt) {
     p.l -= dt;
   }
   g.pt = g.pt.filter((p) => p.l > 0);
-  if (st == "menu" || st == "select" || st == "set" || st == "shop" || st == "goals" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") {
+  if (wh.sp) hubTick(dt);
+  if (st == "menu" || st == "select" || st == "set" || st == "shop" || st == "goals" || st == "hub" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") {
     g.d += 5 * dt;
     g.run += dt * 9;
     return;
@@ -993,12 +1870,38 @@ function update(dt) {
       g.msgT = 1.2;
     }
   }
+  if (g.rb > 200 && !g.rbd && g.d > g.rb) {
+    g.rbd = 1;
+    g.msg = LANG == "en" ? "NEW DISTANCE RECORD!" : "YENİ MESAFE REKORU!";
+    g.msgT = 2.5;
+    snd(1e3, 0.3, "triangle", 0.1, 500);
+    burst(CX + g.px * LW, GY - 50, "#ffd54f", 24);
+  }
+  if (!tut.on && g.cd <= 0 && g.d > 900 && Math.floor(g.d / 1800) > (g.gv || 0)) {
+    g.gv = Math.floor(g.d / 1800);
+    if (!(g.gold > g.d)) goldRun();
+  }
+  if (PET.s == 2 && g.cd <= 0) {
+    const pm = Math.floor(g.d / 500);
+    if (pm > (g.pm || 0)) {
+      g.pm = pm;
+      g.mag = Math.max(g.mag || 0, 6);
+    }
+  }
+  if (!tut.on && g.cd <= 0 && g.d > 400) {
+    const vi = Math.floor(g.d / 650);
+    if (vi > (g.vi || 0)) {
+      g.vi = vi;
+      volley();
+    }
+  }
   g.nx -= v;
   if (g.nx <= 0) {
     spawn();
     {
       const df = Math.min(1, g.d / 3600);
       g.nx = 17 - 4 * df + Math.random() * (8 - 2 * df) + g.xs;
+      if (g.gold > g.d) g.nx = 14;
     }
     ;
     g.xs = 0;
@@ -1099,14 +2002,57 @@ function update(dt) {
         burst(CX + g.px * LW, GY - 50, "#fff", 16);
       } else {
         g.cn = (g.cn || 0) + 1;
-        g.coins += (g.x2 > 0 ? 2 : 1) + (sel == 7 && g.cn % 4 == 0 ? 1 : 0);
+        g.cmb = (g.cmb || 0) + 1;
+        {
+          const mu = Math.min(5, 1 + Math.floor(g.cmb / 12));
+          if (mu > (g.mu || 1)) {
+            g.msg = (LANG == "en" ? "COMBO x" : "KOMBO x") + mu;
+            g.msgT = 1.4;
+            snd(1e3, 0.15, "triangle", 0.07, 300);
+          }
+          g.mu = mu;
+          g.bo = (g.bo || 0) + 10 * (mu - 1);
+        }
+        g.coins += (g.x2 > 0 ? 2 : 1) + (sel == 7 && g.cn % 4 == 0 ? 1 : 0) + (PET.s == 0 && g.cn % 5 == 0 ? 1 : 0);
+        if (Q == "high") {
+          g.pop = g.pop || [];
+          if (g.pop.length < 5) g.pop.push({ x: CX + g.px * LW + (Math.random() - 0.5) * 30, y: GY - 120, l: 0.7, t: g.x2 > 0 ? "+2" : "+1" });
+        }
         snd(880, 0.1, "square", 0.06, 500);
         burst(CX + g.px * LW, GY - 50, "#ffc107", 8);
       }
     }
   }
+  if (g.cd <= 0 && !tut.on) for (const o of g.ob) {
+    if (o.nm || o.z > 0.25) continue;
+    o.nm = 1;
+    if (o.hit || o.t == "gap" || o.t == "stove" || o.t == "vent") continue;
+    const d = Math.abs(g.px - o.l), adj = d >= 0.7 && d <= 1.4 && g.t - (g.lct || -9) < 0.8 && Math.abs((g.lpl === void 0 ? 9 : g.lpl) - o.l) < 0.3, ov = d < 0.6 && (g.jy > 0.45 || g.sl > 0) && NMO.indexOf(o.t) >= 0;
+    if (o.vol) {
+      g.nb = (g.nb || 0) + 20;
+      nmPop("+20");
+    } else if (adj || ov) {
+      g.nm = (g.nm || 0) + 1;
+      g.nmc = (g.nmc || 0) + 1;
+      const b = 10 * Math.min(5, g.nmc);
+      g.nb = (g.nb || 0) + b;
+      nmPop((LANG == "en" ? "CLOSE! +" : "SÜPER! +") + b);
+      snd(880, 0.1, "triangle", 0.06, 300);
+      if (g.nmc >= 5 && !(g.gold > g.d)) {
+        g.nmc = 0;
+        goldRun();
+      }
+    }
+  }
   g.ob = g.ob.filter((o) => o.z > -4);
   g.co = g.co.filter((c) => c.z > -3 && !c.got);
+  if (g.pop && g.pop.length) {
+    for (const p of g.pop) {
+      p.l -= dt;
+      p.y -= 70 * dt;
+    }
+    g.pop = g.pop.filter((p) => p.l > 0);
+  }
 }
 function act(a) {
   if (st != "play" || g.stuck || g.cd > 0 || g.fall > 0) return;
@@ -1117,10 +2063,14 @@ function act(a) {
   if (g.rev > 0 && (a == "L" || a == "R")) a = a == "L" ? "R" : "L";
   if (tut.on && tut.s == 0 && (a == "L" || a == "R")) tut.c++;
   if (a == "L") {
+    g.lpl = g.lane;
+    g.lct = g.t;
     g.lane = Math.max(-1, g.lane - 1);
     snd(520, 0.05, "sine", 0.05);
   }
   if (a == "R") {
+    g.lpl = g.lane;
+    g.lct = g.t;
     g.lane = Math.min(1, g.lane + 1);
     snd(520, 0.05, "sine", 0.05);
   }
@@ -1183,7 +2133,7 @@ addEventListener("keydown", (e) => {
     if (k == "Escape") st = "menu";
     return;
   }
-  if (st == "set" || st == "shop" || st == "goals" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") {
+  if (st == "set" || st == "shop" || st == "goals" || st == "hub" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") {
     if (k == "Escape" || k == "Enter") st = "menu";
     return;
   }
@@ -1261,8 +2211,10 @@ cv.addEventListener("pointerup", (e) => {
     if (inR(120, 560, 240, 76)) {
       goSel();
       snd(520, 0.08, "sine", 0.06);
-    } else if (dailyR() && inR(110, 286, 260, 42)) claim();
-    else if (inR(262, 10, 208, 36)) {
+    } else if (SIDE.some((c, i) => (i < 4 || evOn()) && Math.hypot(x - c[0], y - c[1]) < 34 && (hubT = i, 1))) {
+      st = "hub";
+      snd(520, 0.06, "sine", 0.05);
+    } else if (inR(262, 10, 208, 36)) {
       st = "prof";
       snd(520, 0.06, "sine", 0.05);
     } else {
@@ -1302,15 +2254,15 @@ cv.addEventListener("pointerup", (e) => {
     if (inR(100, 610, 280, 70)) selAction();
     else if (inR(120, 696, 240, 56)) st = "menu";
   } else if (st == "lb") {
-    if (inR(50, 108, 180, 40)) {
+    if (!GPX && inR(50, 108, 180, 40)) {
       lbTab = 1;
       lbData = null;
       lbFetch();
-    } else if (inR(250, 108, 180, 40)) {
+    } else if (!GPX && inR(250, 108, 180, 40)) {
       lbTab = 2;
       lbData = null;
       lbFetch();
-    } else if (inR(130, 624, 220, 42)) rename();
+    } else if (!GPX && inR(130, 624, 220, 42)) rename();
     else if (inR(120, 700, 240, 52)) st = "menu";
   } else if (st == "cos") {
     const k = cview;
@@ -1340,7 +2292,7 @@ cv.addEventListener("pointerup", (e) => {
       st = "badges";
       bpg = 0;
       bsel = 0;
-    } else if (inR(246, 576, 210, 52)) rename();
+    } else if (!GPX && inR(246, 576, 210, 52)) rename();
     else if (inR(120, 690, 240, 52)) st = "menu";
   } else if (st == "badges") {
     const P = 12, pc = Math.ceil(BADGES.length / P);
@@ -1365,6 +2317,39 @@ cv.addEventListener("pointerup", (e) => {
     if (inR(330, 452, 120, 44)) freeCoins();
     else if (inR(20, 518, 440, 46)) entGet(1);
     else if (inR(120, 690, 240, 52)) st = "shop";
+  } else if (st == "hub") {
+    if (inR(120, 700, 240, 52)) st = "menu";
+    else if (hubT == 0 && dailyR() && inR(110, 248, 260, 40)) claim();
+    else if (hubT == 1 && inR(120, 490, 240, 44)) hubSpin();
+    else if (hubT == 4 && evOn()) {
+      for (let i = 0; i < 3; i++) if (inR(220, 146 + i * 166 + 70, 160, 40)) {
+        const it = EVI[i];
+        if (EVO >> i & 1) {
+          EVW ^= 1 << i;
+          if (EVW >> i & 1) {
+            if (i == 0) EVW &= ~4;
+            if (i == 2) EVW &= ~1;
+          }
+        } else if (it[3] ? gems >= it[3] : bank >= it[2]) {
+          if (it[3]) gems -= it[3];
+          else bank -= it[2];
+          EVO |= 1 << i;
+          EVW |= 1 << i;
+          if (i == 0) EVW &= ~4;
+          if (i == 2) EVW &= ~1;
+          burst(CX, 300, "#ffd54f", 20);
+          snd(880, 0.2, "triangle", 0.1, 400);
+        } else ntoast(LANG == "en" ? "Not enough " + (it[3] ? "gems" : "coins") : it[3] ? "Yeterli elmas yok" : "Yeterli altın yok", "", "#b71c1c");
+        evSv();
+        sv();
+      }
+    } else if (hubT == 2) {
+      for (let i = 0; i < 3; i++) if (inR(30, 120 + i * 160, 420, 140) && PET.o[i]) {
+        PET.s = PET.s == i ? -1 : i;
+        sv();
+        snd(620, 0.06, "sine", 0.05);
+      }
+    }
   } else if (st == "goals") {
     if (inR(120, 700, 240, 52)) st = "menu";
   } else if (st == "shop") {
@@ -1372,9 +2357,9 @@ cv.addEventListener("pointerup", (e) => {
     else if (inR(346, 140, 106, 80)) buyGem(5, GEMC5);
     else {
       for (let i = 0; i < 4; i++) if (inR(336, 276 + i * 88 + 18, 112, 44)) buyItem(i);
-      if (inR(24, 680, 200, 56)) {
+      if (!GPX && inR(24, 680, 200, 56)) {
         st = "prem";
-      } else if (inR(256, 680, 200, 56)) st = "menu";
+      } else if (GPX ? inR(120, 680, 240, 56) : inR(256, 680, 200, 56)) st = "menu";
     }
   } else if (st == "set") {
     for (let i = 0; i < 3; i++) if (inR(16 + i * 152, 100, 144, 40)) {
@@ -1410,6 +2395,19 @@ cv.addEventListener("pointerup", (e) => {
           return;
         }
         sv();
+      } else if (GPX) {
+        if (ri == 0) {
+          LANG = LANG == "tr" ? "en" : "tr";
+          sv();
+        } else if (ri == 1) {
+          if (!setConf) {
+            setConf = 1;
+            adNote("Tüm ilerleme silinir! Tekrar dokun.");
+          } else {
+            wipeAll();
+          }
+        }
+        if (ri != 1) setConf = 0;
       } else {
         if (ri == 0) {
           LANG = LANG == "tr" ? "en" : "tr";
@@ -1438,7 +2436,7 @@ cv.addEventListener("pointerup", (e) => {
     if (!g.rv && inR(60, 480, 360, 60)) {
       if (ent.premium) {
         revive();
-      } else if (ADS) showAd(revive);
+      } else if (adOk()) showAd(revive);
       else if (bank >= REVC) {
         bank -= REVC;
         sv();
@@ -1462,7 +2460,7 @@ cv.addEventListener("pointerup", (e) => {
         reset();
         st = "menu";
       });
-    }
+    } else if (!GPX && inR(120, 706, 240, 44)) shareScore();
   }
 });
 function tx(s, x, y, sz, col, al) {
@@ -1580,6 +2578,21 @@ function btn(x, y, w, h, s, col, fs) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 16);
   ctx.fill();
+  if (Q != "low") {
+    ctx.fillStyle = "rgba(255,255,255,.17)";
+    ctx.beginPath();
+    ctx.roundRect(x + 3, y + 3, w - 6, h * 0.45, [13, 13, 5, 5]);
+    ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,.24)";
+    ctx.beginPath();
+    ctx.roundRect(x, y + h - 6, w, 6, [0, 0, 16, 16]);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 15);
+    ctx.stroke();
+  }
   tx(s, x + w / 2, y + h / 2 + fs * 0.35, fs, "#fff");
 }
 function shade(h, a) {
@@ -1814,6 +2827,7 @@ function fruit(k, x, y, sz, run, sq, cs) {
     ctx.fill();
   }
   if (cs) skinA(TH[k][cs - 1], r, cy, sz, k);
+  evAcc(r, cy);
   ctx.restore();
 }
 const COSN_OLD = [["Papyon", "Bow tie"], ["Bere", "Beanie"], ["Güneş Gözlüğü", "Sunglasses"], ["Kask", "Helmet"], ["Kovboy Şapkası", "Cowboy hat"], ["Şef Şapkası", "Chef hat"], ["Kulaklık", "Headphones"], ["Taç", "Crown"], ["Pelerin", "Cape"]], COSC = [100, 150, 150, 200, 250, 300, 350, 3, 5], COSG = [0, 0, 0, 0, 0, 0, 0, 1, 1];
@@ -2383,6 +3397,10 @@ function wipeAll() {
   });
 }
 function rename(cb, first) {
+  if (GPX) {
+    if (cb) cb();
+    return;
+  }
   if (document.getElementById("nm")) return;
   const d = document.createElement("div");
   d.id = "nm";
@@ -2496,7 +3514,8 @@ function BCHK() {
     bg.push(b.id);
     addXP(TIERX[b.tr]);
     if (b.tr == 2) gems += 1;
-    ntoast((LANG == "en" ? "BADGE: " : "ROZET: ") + b.t[LANG == "en" ? 1 : 0], b.d[LANG == "en" ? 1 : 0] + "  +" + TIERX[b.tr] + " XP", "#37474f");
+    bank += [40, 80, 150][b.tr];
+    ntoast((LANG == "en" ? "BADGE: " : "ROZET: ") + b.t[LANG == "en" ? 1 : 0], b.d[LANG == "en" ? 1 : 0] + "  +" + TIERX[b.tr] + " XP · +" + [40, 80, 150][b.tr] + (LANG == "en" ? " coins" : " altın"), "#37474f");
     snd(660, 0.15, "triangle", 0.1, 300);
     snd(990, 0.3, "triangle", 0.1, 300);
   }
@@ -2668,6 +3687,10 @@ function freeCoins() {
 }
 let lastAdT = 0;
 function inter(cb) {
+  if (GPX) {
+    gpxInter(cb);
+    return;
+  }
   if (!ADS || !AM || ent.noads || !iReady || ts.tr < 3 || ts.tr % 3 || Date.now() - lastAdT < 9e4) {
     cb();
     return;
@@ -2911,6 +3934,7 @@ function drawIntro(dt) {
   tx((LANG == "en" ? "Loading... " : "Yükleniyor... ") + Math.floor(p * 100) + "%", CX, 676, 18, "#fff");
   tx(TIPS[Math.floor(e / 0.9) % TIPS.length][LANG == "en" ? 1 : 0], CX, 736, 15, "#ffd54f");
   ctx.restore();
+  gpxL(warmI * 22);
   if (warmI < 4) {
     spl = Math.max(spl, 0.6);
     ctx.fillStyle = "rgba(0,0,0,.35)";
@@ -2924,6 +3948,7 @@ function drawIntro(dt) {
   }
   if (spl <= 0) {
     spl = 0;
+    gpxLoaded();
     if (!obd && st == "menu") {
       st = "ob";
       obS = 0;
@@ -3196,6 +4221,55 @@ function chef(x, y, u, t, mo) {
     ctx.arc(a * u, -3.65 * u, 0.3 * u, 0, 7);
     ctx.fill();
   }
+  {
+    const zc = st == "play" || st == "over" ? ZN() : 0;
+    if (zc) {
+      ctx.fillStyle = ["", "rgba(79,195,247,.5)", "rgba(244,143,177,.55)", "rgba(255,112,67,.5)"][zc];
+      ctx.beginPath();
+      ctx.roundRect(-0.5 * u, -3.6 * u, u, 0.7 * u, u * 0.12);
+      for (const a of [-0.4, 0, 0.4]) {
+        ctx.moveTo(a * u + 0.3 * u, -3.65 * u);
+        ctx.arc(a * u, -3.65 * u, 0.3 * u, 0, 7);
+      }
+      ctx.fill();
+      if (zc == 1) {
+        ctx.fillStyle = "#e1f5fe";
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo((i * 0.2 - 0.08) * u, -2.92 * u);
+          ctx.lineTo((i * 0.2 + 0.08) * u, -2.92 * u);
+          ctx.lineTo(i * 0.2 * u, (-2.7 - (i & 1 ? 0.12 : 0)) * u);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#4fc3f7";
+        ctx.fillRect(-0.55 * u, -2.1 * u, 1.1 * u, 0.2 * u);
+      } else if (zc == 2) {
+        ctx.fillStyle = "#8e24aa";
+        ctx.beginPath();
+        ctx.moveTo(0, -2 * u);
+        ctx.lineTo(-0.3 * u, -2.15 * u);
+        ctx.lineTo(-0.3 * u, -1.85 * u);
+        ctx.closePath();
+        ctx.moveTo(0, -2 * u);
+        ctx.lineTo(0.3 * u, -2.15 * u);
+        ctx.lineTo(0.3 * u, -1.85 * u);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        const fl = Math.sin(t * 12) * 0.06;
+        ctx.fillStyle = "#ff7043";
+        ctx.beginPath();
+        ctx.moveTo(-0.22 * u, -3.9 * u);
+        ctx.quadraticCurveTo(0, (-4.6 + fl) * u, 0.22 * u, -3.9 * u);
+        ctx.fill();
+        ctx.fillStyle = "#ffd54f";
+        ctx.beginPath();
+        ctx.moveTo(-0.1 * u, -3.9 * u);
+        ctx.quadraticCurveTo(0, (-4.3 + fl) * u, 0.1 * u, -3.9 * u);
+        ctx.fill();
+      }
+    }
+  }
   for (const s of [-1, 1]) {
     ctx.fillStyle = "#fff";
     ctx.beginPath();
@@ -3307,7 +4381,7 @@ function drawOb(o) {
     ctx.ellipse(x - w * 0.15, y - 7 * s, w * 0.15, w * 0.05, 0, 0, 7);
     ctx.fill();
   } else if (o.t == "roll") {
-    const R2 = 36 * s;
+    const R2 = 36 * s, RC = o.vol ? [["#546e7a", "#263238", "#90a4ae"], ["#4fc3f7", "#01579b", "#e1f5fe"], ["#f48fb1", "#ad1457", "#fff"], ["#ff7043", "#bf360a", "#ffca28"]][o.zi || 0] : ["#546e7a", "#263238", "#90a4ae"];
     ctx.fillStyle = "rgba(0,0,0,.25)";
     ctx.beginPath();
     ctx.ellipse(x, y, R2, 7 * s, 0, 0, 7);
@@ -3315,14 +4389,14 @@ function drawOb(o) {
     ctx.save();
     ctx.translate(x, y - R2);
     ctx.rotate(-g.d * 0.9);
-    ctx.fillStyle = "#546e7a";
-    ctx.strokeStyle = "#263238";
+    ctx.fillStyle = RC[0];
+    ctx.strokeStyle = RC[1];
     ctx.lineWidth = 4 * s;
     ctx.beginPath();
     ctx.arc(0, 0, R2, 0, 7);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "#90a4ae";
+    ctx.fillStyle = RC[2];
     ctx.beginPath();
     ctx.arc(0, 0, R2 * 0.65, 0, 7);
     ctx.fill();
@@ -4710,7 +5784,64 @@ function wallTex(zi) {
   x.fillRect(0, HOR - 16, W, 18);
   return WT[zi] = c;
 }
-var RGC = null, VGC = null;
+var RGC = null, VGC = null, GLW = null, LGT = null;
+function mkGlow(w, h, c0, c1) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const x = c.getContext("2d");
+  x.translate(w / 2, h / 2);
+  x.scale(1, h / w);
+  const g2 = x.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+  g2.addColorStop(0, c0);
+  g2.addColorStop(1, c1);
+  x.fillStyle = g2;
+  x.beginPath();
+  x.arc(0, 0, w / 2, 0, 7);
+  x.fill();
+  return c;
+}
+function ceiling(zi) {
+  const hh = DY + 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, DY);
+  ctx.clip();
+  const cg = ctx.createLinearGradient(0, 0, 0, DY);
+  cg.addColorStop(0, "#1b110d");
+  cg.addColorStop(1, ["#6d4c41", "#455a64", "#4a1a3a", "#8d5a3b"][zi]);
+  ctx.fillStyle = cg;
+  ctx.fillRect(0, 0, W, hh);
+  if (Q != "low") {
+    if (!LGT) LGT = mkGlow(160, 110, "rgba(255,236,170,.75)", "rgba(255,236,170,0)");
+    ctx.fillStyle = "rgba(0,0,0,.22)";
+    for (let i = 0; i < 5; i++) ctx.fillRect(0, DY * (i + 0.5) / 5 - 1.5, W, 3);
+    const fl = 0.85 + 0.15 * Math.sin(g.t * 3);
+    for (const lx of [70, 240, 410]) {
+      const ly = DY - 8;
+      ctx.strokeStyle = "#37474f";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, ly - 14);
+      ctx.stroke();
+      ctx.globalAlpha = fl;
+      ctx.drawImage(LGT, lx - 80, ly - 40, 160, 110);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#546e7a";
+      ctx.beginPath();
+      ctx.moveTo(lx - 18, ly - 6);
+      ctx.quadraticCurveTo(lx, ly - 26, lx + 18, ly - 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fff3c4";
+      ctx.beginPath();
+      ctx.ellipse(lx, ly - 5, 12, 4, 0, 0, 7);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 function render() {
   const zi = ZN(), hall = zi == 2, ZP = ZPS[zi];
   ctx.save();
@@ -4834,6 +5965,8 @@ function render() {
     ctx.fillRect(0, HOR, W, H - HOR);
   }
   sideProps(zi);
+  recLine();
+  evFx();
   for (const c of g.co) {
     if (c.k) {
       pu(c);
@@ -4847,6 +5980,23 @@ function render() {
     ctx.ellipse(Xz(c.l, c.z), Yz(c.z) - 45 * s, rw, 14 * s, 0, 0, 7);
     ctx.fill();
     ctx.stroke();
+    if (Q != "low") {
+      const cx = Xz(c.l, c.z), cy = Yz(c.z) - 45 * s;
+      ctx.fillStyle = "rgba(255,240,170,.95)";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rw * 0.62, 8.7 * s, 0, 0, 7);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(230,140,0,.75)";
+      ctx.lineWidth = 1.2 * s;
+      ctx.stroke();
+      const tw = (g.t * 2.2 + c.z * 0.37) % 1;
+      if (tw < 0.2 && s > 0.25) {
+        const k = Math.sin(tw / 0.2 * 3.14), a = 7 * s * k;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(cx + rw * 0.5 - a, cy - 9 * s - 0.9 * s, a * 2, 1.8 * s);
+        ctx.fillRect(cx + rw * 0.5 - 0.9 * s, cy - 9 * s - a, 1.8 * s, a * 2);
+      }
+    }
   }
   for (let i = g.ob.length - 1; i >= 0; i--) if (g.ob[i].z > -2) drawOb(g.ob[i]);
   if (Q != "low" && g.sp > 16 && st == "play") {
@@ -4863,9 +6013,13 @@ function render() {
   knives();
   drawBanana();
   const cz = g.cz, px = CX + g.px * LW, py = GY - g.jy * 58, ea = st == "over" && g.cause == "eaten", T2 = g.ov;
-  if (st == "menu" || st == "select" || st == "set" || st == "shop" || st == "goals" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") {
+  if (st == "menu" || st == "select" || st == "set" || st == "shop" || st == "goals" || st == "hub" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") {
   } else if (!ea) {
     chef(CX + g.cx * LW * 1.05, GY + 235 - 40 * cz + Math.abs(Math.sin(g.run * 1.3)) * 6, 58 + 7 * cz, g.t, 0);
+    if (Q != "low") {
+      if (!GLW) GLW = mkGlow(130, 44, "rgba(255,230,150,.55)", "rgba(255,230,150,0)");
+      ctx.drawImage(GLW, px - 65, GY - 18, 130, 44);
+    }
     ctx.fillStyle = "rgba(0,0,0,.3)";
     ctx.beginPath();
     ctx.ellipse(px, GY + 4, 34 / (1 + g.jy * 0.4), 9, 0, 0, 7);
@@ -4902,6 +6056,7 @@ function render() {
       FP = null;
       ctx.restore();
     }
+    if (PET.s >= 0 && !(g.fall > 0)) petDraw(PET.s, px + 56, py - 16 + Math.sin(g.t * 9) * 3, Q == "low" ? 13 : 15);
     if (g.shd > 0) {
       ctx.strokeStyle = "rgba(41,182,246,.8)";
       ctx.lineWidth = 4;
@@ -4943,6 +6098,11 @@ function render() {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  if (g.pop) for (const p of g.pop) {
+    ctx.globalAlpha = Math.min(1, p.l * 2);
+    tx(p.t, p.x, p.y, 26, "#ffd54f");
+  }
+  ctx.globalAlpha = 1;
   ambFg(zi);
   if (Q != "low") {
     if (!VGC) {
@@ -4969,6 +6129,7 @@ function render() {
     ctx.roundRect(W - 130, 10, 120, 44, 22);
     ctx.fill();
     tx(sc() + " puan", 24, 43, 24, "#fff", "left");
+    if ((g.mu || 1) > 1) tx((LANG == "en" ? "COMBO x" : "KOMBO x") + g.mu, 24, 124, 17, "#ffd54f", "left");
     ctx.fillStyle = "#ffc107";
     ctx.beginPath();
     ctx.arc(W - 100, 32, 10, 0, 7);
@@ -5032,7 +6193,7 @@ function render() {
     gtoast();
     if (st == "play" && g.t < 4) tx("← → şerit   ↑ zıpla   ↓ kay", CX, 200, 22, "#fff");
   }
-  if (st == "menu" || st == "select" || st == "set" || st == "shop" || st == "goals" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") {
+  if (st == "menu" || st == "select" || st == "set" || st == "shop" || st == "goals" || st == "hub" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") {
     ctx.fillStyle = "rgba(20,8,32,.62)";
     ctx.fillRect(0, -DY, W, VH);
     if (st == "menu") {
@@ -5056,7 +6217,92 @@ function render() {
         ctx.restore();
       }
       tx("Şef peşinde! Engellerden kaç.", CX, 270, 19, "#fff");
-      if (dailyR()) btn(110, 286, 260, 42, "GÜNLÜK ÖDÜL +" + dailyR(), "#ef6c00");
+      if (EVC) {
+        ctx.fillStyle = EVC.c[0];
+        ctx.beginPath();
+        ctx.roundRect(CX - 140, 304, 280, 34, 17);
+        ctx.fill();
+        if (EVC.s) {
+          ctx.strokeStyle = "rgba(255,213,79," + (0.6 + 0.4 * Math.sin(g.t * 4)) + ")";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        tx(EVC.s ? LANG == "en" ? "WELCOME " + EVC.yr + "!" : "HOŞ GELDİN " + EVC.yr + "!" : LANG == "en" ? EVC.e.toUpperCase() + " EVENT" : EVC.n.toUpperCase() + " ŞENLİĞİ", CX, 321, EVC.s ? 20 : 16, "#fff");
+      }
+      for (let i = 0; i < (evOn() ? 5 : 4); i++) {
+        const c = SIDE[i], x = c[0], y = c[1], al = i == 0 ? dailyR() > 0 : i == 1 ? whFree() : i == 3 ? wkTasks().some((t, k) => !WKS.d[k]) && 0 : 0;
+        ctx.fillStyle = "rgba(20,8,32,.7)";
+        ctx.strokeStyle = al ? "#ffd54f" : "rgba(255,213,79,.5)";
+        ctx.lineWidth = al ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 29, 0, 7);
+        ctx.fill();
+        ctx.stroke();
+        if (i == 0) {
+          ctx.fillStyle = "#ef6c00";
+          ctx.fillRect(x - 13, y - 6, 26, 18);
+          ctx.fillStyle = "#ffb74d";
+          ctx.fillRect(x - 15, y - 12, 30, 8);
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(x - 3, y - 12, 6, 24);
+          ctx.beginPath();
+          ctx.arc(x - 5, y - 15, 5, 0, 7);
+          ctx.arc(x + 5, y - 15, 5, 0, 7);
+          ctx.fill();
+        } else if (i == 1) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(g.t * (al ? 2 : 0.4));
+          const cl = ["#ffb300", "#26c6da", "#ef6c00", "#8e24aa", "#43a047", "#e53935"];
+          for (let k = 0; k < 6; k++) {
+            ctx.fillStyle = cl[k];
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 17, k * 1.0472, (k + 1) * 1.0472);
+            ctx.fill();
+          }
+          ctx.restore();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.moveTo(x - 5, y - 22);
+          ctx.lineTo(x + 5, y - 22);
+          ctx.lineTo(x, y - 14);
+          ctx.fill();
+        } else if (i == 2) {
+          petDraw(PET.s >= 0 && PET.o[PET.s] ? PET.s : 0, x, y + 2, 15);
+        } else if (i == 3) {
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(x - 11, y - 14, 22, 28);
+          ctx.fillStyle = "#43a047";
+          for (let k = 0; k < 3; k++) {
+            ctx.fillRect(x - 7, y - 9 + k * 8, 3, 3);
+            ctx.fillRect(x - 2, y - 9 + k * 8, 9, 3);
+          }
+        } else {
+          ctx.fillStyle = "#d32f2f";
+          ctx.beginPath();
+          ctx.moveTo(x - 14, y + 8);
+          ctx.quadraticCurveTo(x - 10, y - 20, x + 8, y - 16);
+          ctx.quadraticCurveTo(x + 6, y - 4, x + 15, y + 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.roundRect(x - 17, y + 4, 34, 9, 4);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x + 8, y - 17, 5, 0, 7);
+          ctx.fill();
+        }
+        if (al) {
+          ctx.fillStyle = "#e53935";
+          ctx.beginPath();
+          ctx.arc(x + 21, y - 21, 7, 0, 7);
+          ctx.fill();
+          tx("!", x + 21, y - 21, 11, "#fff");
+        }
+        tx(SIDEL[i][LANG == "en" ? 1 : 0], x, y + 43, 11, "#fff");
+      }
       ctx.fillStyle = "rgba(0,0,0,.3)";
       ctx.beginPath();
       ctx.ellipse(CX, 512, 80, 15, 0, 0, 7);
@@ -5160,8 +6406,9 @@ function render() {
       }
       btn(120, 696, 240, 56, "GERİ", "#5e35b1");
     } else if (st == "lb") {
-      tx("SKOR TABLOSU", CX, 86, 40, "#ffd54f");
-      for (const [bx, lab, i] of [[50, "DÜNYA", 1], [250, "HAFTALIK", 2]]) {
+      if (GPX) lbTab = 0;
+      tx(GPX ? LANG == "en" ? "MY BEST RUNS" : "EN İYİLERİM" : "SKOR TABLOSU", CX, 86, GPX ? 36 : 40, "#ffd54f");
+      if (!GPX) for (const [bx, lab, i] of [[50, "DÜNYA", 1], [250, "HAFTALIK", 2]]) {
         ctx.fillStyle = lbTab == i ? "#ef6c00" : "rgba(255,255,255,.15)";
         ctx.beginPath();
         ctx.roundRect(bx, 108, 180, 40, 12);
@@ -5183,8 +6430,10 @@ function render() {
         tx(e.n, 84, y + 26, 19, "#fff", "left");
         tx(e.s + "", 438, y + 26, 20, "#ffd54f", "right");
       });
-      tx((LANG == "en" ? "Your name: " : "Adın: ") + pname, CX, 612, 18, "#fff");
-      btn(130, 624, 220, 42, "ADI DEĞİŞTİR", "#5e35b1", 18);
+      if (!GPX) {
+        tx((LANG == "en" ? "Your name: " : "Adın: ") + pname, CX, 612, 18, "#fff");
+        btn(130, 624, 220, 42, "ADI DEĞİŞTİR", "#5e35b1", 18);
+      }
       btn(120, 700, 240, 52, "GERİ", "#5e35b1");
     } else if (st == "cos") {
       const k = cview, own1 = have[k];
@@ -5280,7 +6529,7 @@ function render() {
         tx("" + q[2], x + 198, y + 42, 20, "#fff", "right");
       });
       btn(24, 576, 210, 52, LANG == "en" ? "BADGES" : "ROZETLER", "#00897b", 20);
-      btn(246, 576, 210, 52, LANG == "en" ? "CHANGE NAME" : "ADI DEĞİŞTİR", "#5e35b1", 18);
+      if (!GPX) btn(246, 576, 210, 52, LANG == "en" ? "CHANGE NAME" : "ADI DEĞİŞTİR", "#5e35b1", 18);
       tx(LANG == "en" ? "Play to earn XP and climb the ranks!" : "Oynayarak XP kazan, rütbe atla!", CX, 660, 15, "#ddd");
       btn(120, 690, 240, 52, "GERİ", "#5e35b1");
     } else if (st == "badges") {
@@ -5400,6 +6649,8 @@ function render() {
       btn(120, 690, 240, 52, "GERİ", "#5e35b1");
     } else if (st == "ob") {
       obDraw();
+    } else if (st == "hub") {
+      drawHub();
     } else if (st == "goals") {
       tx("HEDEFLER", CX, 86, 44, "#ffd54f");
       pills();
@@ -5478,8 +6729,11 @@ function render() {
         else pr(392, y0 + 47, 0, cost, 20, "#fff");
       }
       if (adMsgT > 0) tx(adMsg, CX, 660, 18, "#ffab91");
-      btn(24, 680, 200, 56, "♛ PREMİUM", "#f9a825", 20);
-      btn(256, 680, 200, 56, "GERİ", "#5e35b1");
+      if (GPX) btn(120, 680, 240, 56, "GERİ", "#5e35b1");
+      else {
+        btn(24, 680, 200, 56, "♛ PREMİUM", "#f9a825", 20);
+        btn(256, 680, 200, 56, "GERİ", "#5e35b1");
+      }
     } else {
       tx("AYARLAR", CX, 76, 40, "#ffd54f");
       pills();
@@ -5519,14 +6773,20 @@ function render() {
         row(3, "Ekran hep açık", CF.wake ? "Açık" : "Kapalı", CF.wake);
         row(4, "Öğretici", "BAŞLAT", 1, "#00897b");
       } else {
-        row(0, "Dil", LANG == "tr" ? "Türkçe" : "English", 1, "#5e35b1");
-        row(1, "Oyuncu adı", pname.slice(0, 10), 1, "#00897b");
-        row(2, "Satın alımlar", "GERİ YÜKLE", 1, "#ef6c00");
-        row(3, "Verileri sıfırla", setConf ? "EMİN MİSİN?" : "SIFIRLA", 1, setConf ? "#c62828" : "#616161");
-        row(4, "Gizlilik politikası", "AÇ", 1, "#00897b");
+        if (GPX) {
+          row(0, "Dil", LANG == "tr" ? "Türkçe" : "English", 1, "#5e35b1");
+          row(1, "Verileri sıfırla", setConf ? "EMİN MİSİN?" : "SIFIRLA", 1, setConf ? "#c62828" : "#616161");
+        } else {
+          row(0, "Dil", LANG == "tr" ? "Türkçe" : "English", 1, "#5e35b1");
+          row(1, "Oyuncu adı", pname.slice(0, 10), 1, "#00897b");
+          row(2, "Satın alımlar", "GERİ YÜKLE", 1, "#ef6c00");
+          row(3, "Verileri sıfırla", setConf ? "EMİN MİSİN?" : "SIFIRLA", 1, setConf ? "#c62828" : "#616161");
+          row(4, "Gizlilik politikası", "AÇ", 1, "#00897b");
+        }
         tx("Oyuncu kodu: " + uid, CX, 520, 14, "#ffd54f");
         tx("Sürüm 1.4 • Eren Ensar", CX, 548, 14, "#aaa");
-        tx(LANG == "en" ? "No sign-in needed. Reset also deletes your leaderboard entries." : "Giriş gerekmez. Sıfırlama skor tablosu kayıtlarını da siler.", CX, 574, 12, "#bbb");
+        if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) tx("Reklam: " + (ADCFG.test ? "TEST" : "GERÇEK"), CX, 572, 13, ADCFG.test ? "#ff8a80" : "#a5d6a7");
+        if (!GPX) tx(LANG == "en" ? "No sign-in needed. Reset also deletes your leaderboard entries." : "Giriş gerekmez. Sıfırlama skor tablosu kayıtlarını da siler.", CX, 574, 12, "#bbb");
         if (adMsgT > 0) tx(adMsg, CX, 604, 15, "#ffab91");
       }
       if (CF.fps) tx(Math.round(fpsV) + " FPS", W - 10, 780, 12, "#9f9", "right");
@@ -5556,12 +6816,13 @@ function render() {
     btn(120, 560, 240, 64, "TEKRAR", "#43a047");
     if (!g.rv) {
       if (ent.premium) btn(60, 480, 360, 60, "♛ ÜCRETSİZ DEVAM", "#f9a825");
-      else if (ADS) btn(60, 480, 360, 60, "▶ REKLAMLA DEVAM ET", "#8e24aa");
+      else if (adOk()) btn(60, 480, 360, 60, "▶ REKLAMLA DEVAM ET", "#8e24aa");
       else btn(60, 480, 360, 60, "DEVAM ET  ● " + REVC, bank >= REVC ? "#8e24aa" : "#616161");
     }
     if (adMsgT > 0) tx(adMsg, CX, 552, 15, "#ffab91");
     if (g.done && g.done.length) tx("Görev tamamlandı! +" + g.done.reduce((a, b) => a + b, 0), CX, 466, 18, "#a5d6a7");
     btn(120, 640, 240, 56, "MENÜ", "#5e35b1");
+    if (!GPX) btn(120, 706, 240, 44, "PAYLAŞ", "#1e88e5", 20);
   }
   ntoastDraw();
 }
@@ -5584,7 +6845,7 @@ addEventListener("contextmenu", (e) => e.preventDefault());
 let wl = null;
 addEventListener("pointerdown", async () => {
   try {
-    if (CF.wake && !wl && navigator.wakeLock) {
+    if (!GPX && CF.wake && !wl && navigator.wakeLock) {
       wl = await navigator.wakeLock.request("screen");
       wl.addEventListener("release", () => wl = null);
     }
@@ -5601,7 +6862,7 @@ try {
     AP.addListener("backButton", () => {
       if (paused) paused = false;
       else if (st == "play") paused = true;
-      else if (st == "select" || st == "set" || st == "shop" || st == "goals" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") st = "menu";
+      else if (st == "select" || st == "set" || st == "shop" || st == "goals" || st == "hub" || st == "lb" || st == "cos" || st == "prof" || st == "badges" || st == "prem" || st == "ob") st = "menu";
       else if (st == "over") {
         reset();
         st = "menu";
@@ -5609,6 +6870,8 @@ try {
     });
     AP.addListener("appStateChange", (x) => {
       sleepAll(!x.isActive);
+      if (x.isActive) notifCancel();
+      else notifSched();
       if (x.isActive) {
         repaint();
         setTimeout(repaint, 400);
@@ -5774,9 +7037,8 @@ function loop(n) {
   if (DY > 0) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const py = Math.round(DY * R), by = py + Math.round(H * R), ph = cv.height - by;
-    ctx.drawImage(cv, 0, py + 2, cv.width, 1, 0, 0, cv.width, py + 2);
-    ctx.fillStyle = "rgba(0,0,0,.18)";
-    ctx.fillRect(0, 0, cv.width, py);
+    ctx.setTransform(R, 0, 0, R, 0, 0);
+    ceiling(ZN());
     ctx.setTransform(R, 0, 0, R, 0, DY * R);
   }
   if (paused) {
@@ -5802,15 +7064,38 @@ function loop(n) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-setTimeout(() => {
-  if (__fr < 3) {
+(function() {
+  var lf = -1, bad = 0, bn2 = null;
+  setInterval(function() {
     try {
-      const d = document.createElement("div");
-      d.style.cssText = "position:fixed;left:0;right:0;top:40%;z-index:99;background:rgba(150,0,0,.92);color:#fff;font:14px sans-serif;padding:12px;text-align:center";
-      d.textContent = "Oyun başlatılamadı. Uygulamayı kapatıp tekrar aç. (kare:" + __fr + ")";
-      document.body.appendChild(d);
+      if (document.hidden) {
+        bad = 0;
+        return;
+      }
+      if (__fr !== lf) {
+        lf = __fr;
+        bad = 0;
+        if (bn2) {
+          bn2.remove();
+          bn2 = null;
+        }
+        return;
+      }
+      bad++;
+      if (bad == 2 || bad == 4) {
+        try {
+          requestAnimationFrame(loop);
+        } catch (e) {
+        }
+      }
+      if (bad >= 6 && !bn2) {
+        bn2 = document.createElement("div");
+        bn2.style.cssText = "position:fixed;left:0;right:0;top:40%;z-index:99;background:rgba(150,0,0,.92);color:#fff;font:14px sans-serif;padding:12px;text-align:center";
+        bn2.textContent = "Oyun yanıt vermiyor. Sayfayı yenile / uygulamayı kapatıp tekrar aç. (kare:" + __fr + ")";
+        document.body.appendChild(bn2);
+      }
     } catch (e) {
     }
-  }
-}, 5e3);
+  }, 2e3);
+})();
 </script></body></html>

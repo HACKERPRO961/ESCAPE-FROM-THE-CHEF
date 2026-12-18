@@ -2,5 +2,10 @@
   "appId": "com.eren.escapefromthechef",
   "appName": "Escape From The Chef",
   "webDir": "www",
-  "backgroundColor": "#1b1226"
+  "backgroundColor": "#1b1226",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_chef"
+    }
+  }
 }

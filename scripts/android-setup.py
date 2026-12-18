@@ -17,9 +17,21 @@ if 'com.google.android.gms.ads.APPLICATION_ID' not in m:
     m = m.replace('</application>', '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="%s"/></application>' % app_id)
 open(man, 'w', encoding='utf-8').write(m)
 
+
+# Bildirim: küçük simge + izin
+import shutil
+dr = 'android/app/src/main/res/drawable'
+os.makedirs(dr, exist_ok=True)
+if os.path.exists('assets/ic_stat_chef.png'):
+    shutil.copy('assets/ic_stat_chef.png', dr + '/ic_stat_chef.png')
+m = open(man, encoding='utf-8').read()
+if 'POST_NOTIFICATIONS' not in m:
+    m = m.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><application', 1)
+    open(man, 'w', encoding='utf-8').write(m)
+
 g = open(gr, encoding='utf-8').read()
 g = re.sub(r'versionCode \d+', 'versionCode %s' % os.environ.get('VERSION_CODE', '1'), g, count=1)
-g = re.sub(r'versionName "[^"]*"', 'versionName "%s"' % os.environ.get('VERSION_NAME', '1.4.0'), g, count=1)
+g = re.sub(r'versionName "[^"]*"', 'versionName "%s"' % os.environ.get('VERSION_NAME', '1.6.0'), g, count=1)
 if os.environ.get('SIGN') == '1' and 'signingConfigs' not in g:
     sign = '''    signingConfigs {
         release {
@@ -40,7 +52,10 @@ rid, iid = os.environ.get('ADMOB_REWARDED_ID'), os.environ.get('ADMOB_INTERSTITI
 if os.environ.get('ADMOB_FORCE_TEST') == '1':
     print('ADMOB_FORCE_TEST=1: reklam birimleri TEST (uygulama kimligi gercek)')
 elif rid and iid:
-    h = h.replace('ca-app-pub-3940256099942544/5224354917', rid).replace('ca-app-pub-3940256099942544/1033173712', iid).replace('test:true', 'test:false')
+    h = h.replace('ca-app-pub-3940256099942544/5224354917', rid).replace('ca-app-pub-3940256099942544/1033173712', iid)
+    h, nt = re.subn(r'test\s*:\s*true', 'test:false', h)
+    print('isTesting kapatildi (%d yer)' % nt)
+    if nt == 0: raise SystemExit('HATA: test:true bulunamadi, reklamlar test modunda kalirdi')
     print('Gerçek AdMob kimlikleri kullanılıyor')
 else:
     print('UYARI: AdMob TEST kimlikleri kullanılıyor (gelir getirmez)')
