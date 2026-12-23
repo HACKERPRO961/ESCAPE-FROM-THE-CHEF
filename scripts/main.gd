@@ -37,6 +37,8 @@ var gpx_started := false
 var notif_cleared := false
 var _fpslog := OS.get_cmdline_user_args().has("--fps")
 var _fpst := -1
+var rec_n := 0
+var promo := OS.get_cmdline_user_args().has("--promo")
 var _ema := 0.016
 var _slow := 0.0
 var rinfo: Dictionary = {}
@@ -728,6 +730,12 @@ func _process(delta: float) -> void:
 	if not paused or st != "play":
 		update(dt)
 	queue_redraw()
+	if args.has("rec"):
+		rec_n += 1
+		if rec_n > 2:
+			get_viewport().get_texture().get_image().save_jpg("%s/f%04d.jpg" % [args["rec"], rec_n - 3], 0.95)
+		if rec_n - 3 >= int(args.get("recn", "90")):
+			get_tree().quit()
 	if shot_path != "" and test_t >= shot_at:
 		get_viewport().get_texture().get_image().save_png(shot_path)
 		print("SHOT ", shot_path)
@@ -1066,7 +1074,7 @@ func _draw_actors() -> void:
 		Chars.fruit(self, sel, pxs, GY + pg * pg * 230.0, 62.0, 0.0, false, 0.0, false, 1.0, pg * 5.0, 1.0 - pg * 0.4)
 	elif not (fl > 0.0 and int(t * 20.0) % 2 == 0):
 		Chars.fruit(self, sel, pxs, pys, 62.0, run, jy > 0.0, vy, sl > 0.0)
-	if shd > 0.0 and fall <= 0.0:
+	if shd > 0.0 and fall <= 0.0 and not promo:
 		Gfx.circle(self, pxs, pys - 62.0, 52.0 + sin(t * 6.0) * 2.0, Color(0.16, 0.71, 0.96, 0.18))
 		draw_arc(Vector2(pxs, pys - 62.0), 52.0 + sin(t * 6.0) * 2.0, 0, TAU, 40, Color(0.16, 0.71, 0.96, 0.8), 4.0, true)
 	if mag > 0.0:
@@ -1076,7 +1084,7 @@ func _pill(x: float, y: float, w: float) -> void:
 	Gfx.rrect(self, x, y, w, 36, 18, Color(0.078, 0.031, 0.125, 0.55))
 
 func _hud() -> void:
-	if not tut.on and st == "play":
+	if not tut.on and st == "play" and not promo:
 		Gfx.circle(self, 250, 32, 22, Color(0.078, 0.031, 0.125, 0.6))
 		Gfx.rrect(self, 243, 23, 5, 18, 2, Color.WHITE)
 		Gfx.rrect(self, 252, 23, 5, 18, 2, Color.WHITE)
@@ -1094,7 +1102,7 @@ func _hud() -> void:
 		Gfx.text(self, T("KOMBO x", "COMBO x") + str(mu), 24, 124, 20, Gfx.C("#ffd54f"), "left")
 	var by := 64.0
 	for it in [["shd", shd, T("Kalkan", "Shield"), "#29b6f6", 1.0], ["mag", mag, T("Mıknatıs", "Magnet"), "#ef5350", 8.0], ["x2", x2, "x2", "#ab47bc", 8.0]]:
-		if it[1] > 0.0:
+		if it[1] > 0.0 and not promo:
 			Gfx.rrect(self, 330, by, 140, 24, 12, Color(0.078, 0.031, 0.125, 0.6))
 			Gfx.rrect(self, 332, by + 2, 136.0 * clampf(it[1] / it[4], 0.05, 1.0), 20, 10, Gfx.C(it[3]))
 			Gfx.text(self, it[2], 400, by + 12, 13, Color.WHITE, "center", false)
@@ -1126,7 +1134,7 @@ func _hud() -> void:
 		Gfx.text(self, T("ALTIN KOŞUSU", "GOLD RUSH"), Gfx.CX, 150, 22, Gfx.C("#ffd54f"))
 	if cd > 0.0:
 		Gfx.text(self, str(int(ceil(cd))), Gfx.CX, 330, 90, Color.WHITE)
-	elif hint_t < 4.0 and st == "play" and not tut.on:
+	elif hint_t < 4.0 and st == "play" and not tut.on and not promo:
 		Gfx.galpha = clampf(4.0 - hint_t, 0.0, 1.0)
 		Gfx.text(self, T("← → şerit   ↑ zıpla   ↓ kay", "← → lane   ↑ jump   ↓ slide"), Gfx.CX, 260, 21, Color.WHITE)
 		Gfx.galpha = 1.0
@@ -1160,7 +1168,7 @@ func _over_screen() -> void:
 	Gfx.button(self, 120, 640, 240, 60, T("MENÜ", "MENU"), Gfx.C("#7e57c2"), 26)
 
 func _toast() -> void:
-	if P.toasts.is_empty() or st == "ob" or st == "tour" or tut.on:
+	if promo or P.toasts.is_empty() or st == "ob" or st == "tour" or tut.on:
 		return
 	var q: Dictionary = P.toasts[0]
 	var ty := 262.0 if st == "play" else 74.0
