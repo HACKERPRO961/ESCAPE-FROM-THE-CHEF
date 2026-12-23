@@ -1,35 +1,38 @@
-# Escape From The Chef: site + Android APK
+# Escape From The Chef - Godot 4.4 portu (1. aşama)
 
-Ücretsiz oyun; reklamlar (AdMob) ve isteğe bağlı Premium satın alma var (docs/LEADERBOARD.md). Hem oyun sitesi hem indirilebilir Android APK otomatik yapılır.
+Açma: Godot 4.4 > Import > `project.godot`. Ana sahne `main.tscn`. Çalıştır (F5).
+Kontroller: ok tuşları/WASD, boşluk = zıpla; dokunmatik/fare = kaydır. Menüde sol/sağ meyve seçer.
 
-## Bir kez yapılacaklar
-1. github.com'da hesap aç (siteye kayıt olurken yaş kuralını kontrol et).
-2. **New repository** > adı örneğin `escape-from-the-chef` > **Public** seç (ücretsiz site için public gerekir).
-3. Bu klasörün içindekileri, **`.github` klasörü dahil**, repoya yükle (Add file > Upload files).
-4. Repo > **Settings > Pages > Source: GitHub Actions** seç.
-5. Repo > **Actions** sekmesinde iki akış çalışır: **Deploy site** ve **Build Android APK**. Yeşil olunca bitti (APK birkaç dakika sürer).
+## Bu aşamada olanlar
+- Perspektif 3 şeritli koşu, 4 bölge (mutfak, buzluk, salon, fırın) görünümü
+- Meyve (8 tür), şef animasyonu, kalkan/mıknatıs/x2, altın, kombo, yakın geçiş bonusu
+- Mutfak engelleri: tencere, buzdolabı, raf, kesme tahtası (yapışma), yağ, boşluk, ocak, yuvarlak merdane, şefin yemeği
+- Uzak engel büyütme + uyarı halkası, oyun sonu ekranı, TR/EN (cihaz diline göre), kayıt (en iyi skor, altın)
 
-## Sonuç
-- Site: `https://KULLANICIADIN.github.io/escape-from-the-chef/`
-- Oyun: sitedeki **Tarayıcıda oyna** düğmesi (`/play/`). Telefonda Chrome menüsünden "Ana ekrana ekle" ile uygulama gibi kurulur.
-- APK: sitedeki **Android APK** düğmesi. Dosya repodaki **Releases** bölümüne otomatik eklenir.
+## 2. aşama (tamam)
+Buzluk/salon/fırın engelleri ve etkileri (buz kayması, un körlüğü, ters kontrol, yapışkan hamur), şefin pasta/kar topu atışları ve tepsi/buz/pasta/ateş topu salvoları, altın koşusu, ses efektleri (kodla üretilir).
 
-## Oyunu güncellemek
-`www/index.html` dosyasını yenisiyle değiştirip yükle. Site ve APK yeniden yapılır.
+## Sıradaki aşamalar
+3) menüler: kostüm, market, ayarlar, rozet, görev, çark, günlük ödül, yoldaşlar, etkinlikler
+4) AdMob / Play Faturalandırma / Firebase skor  5) Android ve Web dışa aktarma (GamePix)
 
-## APK kurulumu
-APK'ya telefonda dokun, "bilinmeyen kaynaklardan yükleme" iznini ver, kur. Bu debug APK'dır, arkadaşlarla paylaşmak için uygundur; Play Store için imzalı sürüm gerekir (`docs/PLAY_LATER.md`).
-
-
-## İndirme sitesi (site/ klasörü)
-
-`site/` = oyunun indirme sayfası (TR/EN). İki yayın yolu:
-
-**A) GitHub Pages (önerilen, bu repo ile otomatik):** repoyu GitHub'a yükle → Settings > Pages > Source: GitHub Actions. `pages.yml` siteyi `https://KULLANICI.github.io/REPO/` adresine, oyunu `/play/` altına koyar. APK'yı `build-apk.yml` Release olarak yayınlar; indir düğmesi `releases/latest/download/escape-from-the-chef.apk` adresini otomatik bulur.
-
-**B) Netlify / Cloudflare Pages (sürükle-bırak):** `indirme-sitesi.zip` içindeki klasörü yükle. APK'yı `downloads/escape-from-the-chef.apk` olarak koy (dosya yoksa düğme "Çok yakında" der). Başka bir APK adresi için `config.js` içindeki `apk` alanını doldur.
-
-Paylaşım önizlemesi için `index.html` içindeki `og:image` değerini tam adresle (https://siten.com/og.jpg) değiştir.
+## Test (isteğe bağlı)
+`godot --path . -- --state=play --bot --god --shot=/tmp/a.png --at=3` (bot ve ekran görüntüsü araçları main.gd içinde)
 
 
-Dünya skor tablosu için docs/LEADERBOARD.md dosyasına bak.
+## Aşama 3a (menü + ilerleme sistemleri)
+- `scripts/data.gd` – JS oyunundan çıkarılan sabit veriler (rozetler, hedefler, haftalık görevler, market, yoldaşlar).
+- `scripts/profile.gd` – kalıcı kayıt (`user://profile.json`): altın/elmas, meyveler, XP/seviye, rozet, hedef, koşu görevleri, haftalık görevler, günlük ödül, şans çarkı, yoldaşlar, yerel top-10.
+- `scripts/screens.gd` – ekranlar: ana menü (kademeli açılan butonlar), karakter seçimi/satın alma, market, hedefler, rozetler, profil, hub (günlük/çark/yoldaş/görev), ayarlar (dil, ses, titreşim, sıfırla), yerel skorlar.
+- Test argümanları: `--state=select|shop|goals|badges|prof|hub|set|lb --hub=0..3 --bank= --gems= --on=id1,id2`
+- Henüz yok: kostümler (menüde "Yakında"), Yılbaşı etkinliği, reklam/satın alma/Firebase (Aşama 4), export (Aşama 5).
+
+## Aşama 3b (kostümler + Yılbaşı)
+- `scripts/cv.gd` – Canvas2D benzeri yol çizici (JS kostüm çizimlerini birebir taşımak için).
+- `scripts/skins.gd` – 16 kostüm (8 meyve × 2: siber, vampir, ninja, rockçı, korsan, astronot, prenses/kral, büyücü, şövalye) + 3 Yılbaşı aksesuarı (Noel Baba şapkası, atkı, ışıklı çam şapkası).
+- Kostüm ekranı (menüde KOSTÜM): meyveler arası ok ile gezinme, önizleme, elmasla satın alma (10 / 20 elmas), tak/çıkar.
+- Yılbaşı etkinliği: 20 Aralık – 4 Ocak arası otomatik açılır; kar, ışık dizisi, +100 altın hoş geldin hediyesi, menüde YILBAŞI butonu ve hub'da YILBAŞI sekmesi (aksesuar satışı).
+- Test argümanları: `--evt` (etkinliği zorla aç), `--noevt` (kapat), `--state=cos --view=0..7 --cprev=0..2`, `--on=cact,cslot_1,evb_0`.
+
+## Aşama 4–5
+Bkz. `SERVICES.md` (reklam, satın alma, skor tablosu) ve `EXPORT.md` (Web/Android export).
