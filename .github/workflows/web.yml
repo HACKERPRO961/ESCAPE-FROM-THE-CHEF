@@ -1,0 +1,30 @@
+name: Web build (GamePix / site)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", "assets/**", "project.godot", "export_presets.cfg"]
+permissions:
+  contents: read
+env:
+  GODOT_VERSION: "4.4.1"
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot + export şablonları
+        run: |
+          B=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable
+          curl -sL -o godot.zip $B/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip && unzip -q godot.zip && mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot && chmod +x godot
+          curl -sL -o tpl.tpz $B/Godot_v${GODOT_VERSION}-stable_export_templates.tpz && unzip -q tpl.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable && mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+      - name: İçe aktar + export
+        run: |
+          ./godot --headless --import || true
+          mkdir -p build/web && ./godot --headless --export-release Web build/web/index.html
+      - run: python3 tools/make_gamepix.py build/web build/gamepix-escape-from-the-chef.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamepix-zip
+          path: build/gamepix-escape-from-the-chef.zip
