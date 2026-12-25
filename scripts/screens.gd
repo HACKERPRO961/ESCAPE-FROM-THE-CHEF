@@ -6,6 +6,7 @@ const CX := Gfx.CX
 const SIDE := [[42, 340], [42, 440], [438, 340], [438, 440], [438, 540]]
 const SIDEL := [["GÜNLÜK", "Daily"], ["ÇARK", "Wheel"], ["YOLDAŞ", "Pets"], ["GÖREV", "Tasks"], ["YILBAŞI", "New Year"]]
 const NAVK := ["lb", "cos", "badges", "shop", "goals", "set"]
+const SIDEK := ["", "wheel", "pets", "tasks", ""]
 const NAVL := [["SKOR", "SCORES"], ["KOSTÜM", "LOOKS"], ["ROZET", "BADGES"], ["MARKET", "SHOP"], ["HEDEF", "GOALS"], ["AYAR", "SETTINGS"]]
 
 var m   # main
@@ -158,6 +159,9 @@ func on(id: String) -> void:
 		return
 	if id.begins_with("nav_"):
 		var k: String = id.substr(4)
+		if not nav_open(NAVK.find(k)):
+			lock_msg(k)
+			return
 		if k == "lb":
 			m.S.lb_tab = 1
 			m.S.lb_data = []
@@ -170,7 +174,11 @@ func on(id: String) -> void:
 		bsel = 0
 		return
 	if id.begins_with("side_"):
-		hubT = int(id.substr(5))
+		var si := int(id.substr(5))
+		if not side_open(si):
+			lock_msg(SIDEK[si])
+			return
+		hubT = si
 		m.st = "hub"
 		return
 	if id == "prof":
@@ -191,17 +199,22 @@ func on(id: String) -> void:
 
 # ---------------------------------------------------------------- ana menu
 func side_vis(i: int) -> bool:
-	if tour_all:
-		return i < 4
 	if i == 4:
 		return P().ev_on()
-	return i == 0 or (i < 4 and P().ts.tr >= 2)
+	return true
 
-func nav_vis(i: int) -> bool:
-	if tour_all:
-		return true
-	var tr: int = P().ts.tr
-	return i == 1 or i == 3 or i == 5 or (i == 0 and tr >= 1) or ((i == 2 or i == 4) and tr >= 2)
+func side_open(i: int) -> bool:
+	return SIDEK[i] == "" or P().unlocked(SIDEK[i])
+
+func nav_vis(_i: int) -> bool:
+	return true
+
+func nav_open(i: int) -> bool:
+	return i == 1 or i == 3 or i == 5 or P().unlocked(NAVK[i])
+
+func lock_msg(key: String) -> void:
+	P().toast(T("Kilitli", "Locked"), T("Sv ", "Lv ") + str(Data.UNL.get(key, 1)) + T("'de açılır", " unlocks it"), "#37474f")
+	m.snd(180, 0.15, "square", 0.05, -60)
 
 func nav_list() -> Array:
 	var a := []
@@ -229,14 +242,24 @@ func _menu(c: CanvasItem) -> void:
 		var s: Array = SIDE[i]
 		var x: float = s[0]
 		var y: float = s[1]
-		var al := (i == 0 and P().daily_reward() > 0) or (i == 1 and P().wheel_free())
+		var op := side_open(i)
+		var al := op and ((i == 0 and P().daily_reward() > 0) or (i == 1 and P().wheel_free()))
 		Gfx.circle(c, x, y, 29, Color(0.078, 0.031, 0.125, 0.7))
 		Gfx.ellipse_line(c, x, y, 29, 29, Color(1, 0.84, 0.31, 1.0 if al else 0.5), 3.0 if al else 2.0)
-		_side_icon(c, i, x, y)
+		if op:
+			_side_icon(c, i, x, y)
+		else:
+			Gfx.galpha = 0.28
+			_side_icon(c, i, x, y)
+			Gfx.galpha = 1.0
+			Gfx.lock(c, x, y, 1.6)
 		if al:
 			Gfx.circle(c, x + 21, y - 21, 7, Gfx.C("#e53935"))
 			Gfx.text(c, "!", x + 21, y - 21, 11, Color.WHITE, "center", false)
-		Gfx.text(c, SIDEL[i][1 if m.lang == "en" else 0], x, y + 43, 11, Color.WHITE)
+		if op:
+			Gfx.text(c, SIDEL[i][1 if m.lang == "en" else 0], x, y + 43, 11, Color.WHITE)
+		else:
+			Gfx.text(c, T("Sv ", "Lv ") + str(Data.UNL[SIDEK[i]]), x, y + 43, 12, Gfx.C("#ffd54f"))
 		area("side_" + str(i), x - 34, y - 34, 68, 80)
 	Gfx.ellipse(c, CX, 512, 80, 15, Color(0, 0, 0, 0.3))
 	Chars.fruit(c, P().sel, CX, 508.0 - absf(sin(m.run)) * 8.0, 88.0, m.run)
@@ -264,68 +287,165 @@ func _menu(c: CanvasItem) -> void:
 		var i: int = it[0]
 		var x: float = it[1]
 		Gfx.circle(c, x, 714, 27, Color(1, 1, 1, 0.1))
-		_nav_icon(c, i, x, 714)
-		Gfx.text(c, NAVL[i][1 if m.lang == "en" else 0], x, 758, 12, Color.WHITE)
+		if nav_open(i):
+			_nav_icon(c, i, x, 714)
+			Gfx.text(c, NAVL[i][1 if m.lang == "en" else 0], x, 758, 12, Color.WHITE)
+		else:
+			Gfx.galpha = 0.28
+			_nav_icon(c, i, x, 714)
+			Gfx.galpha = 1.0
+			Gfx.lock(c, x, 714, 1.7)
+			Gfx.text(c, T("Sv ", "Lv ") + str(Data.UNL[NAVK[i]]), x, 758, 12, Gfx.C("#ffd54f"))
 		area("nav_" + NAVK[i], x - 36, 680, 72, 92)
 
 func _side_icon(c: CanvasItem, i: int, x: float, y: float) -> void:
+	var OL := Gfx.OL
 	if i == 0:
-		Gfx.rect(c, x - 13, y - 6, 26, 18, Gfx.C("#ef6c00"))
-		Gfx.rect(c, x - 15, y - 12, 30, 8, Gfx.C("#ffb74d"))
-		Gfx.rect(c, x - 3, y - 12, 6, 24, Color.WHITE)
-		Gfx.circle(c, x - 5, y - 15, 5, Color.WHITE)
-		Gfx.circle(c, x + 5, y - 15, 5, Color.WHITE)
+		# hediye kutusu
+		Gfx.soft_shadow(c, x, y + 15, 14.0, 3.0, 0.25)
+		Gfx.rrect(c, x - 15, y - 5, 30, 22, 4, OL)
+		Gfx.vgrad_r(c, x - 14, y - 4, 28, 20, 3, Gfx.C("#ff9a3c"), Gfx.C("#d84e00"))
+		Gfx.rrect(c, x - 17, y - 12, 34, 10, 4, OL)
+		Gfx.vgrad_r(c, x - 16, y - 11, 32, 8, 3, Gfx.C("#ffd08a"), Gfx.C("#f08a24"))
+		Gfx.rect(c, x - 3.5, y - 11, 7, 28, Gfx.C("#fffdf5"))
+		Gfx.rect(c, x - 14, y - 10, 28, 2, Color(1, 1, 1, 0.45))
+		for q in [-1, 1]:
+			Gfx.ellipse(c, x + q * 7, y - 17, 7, 5, OL)
+			Gfx.ellipse(c, x + q * 7, y - 17, 5.5, 3.8, Gfx.C("#fffdf5"))
+		Gfx.sphere(c, x, y - 13, 3.4, Gfx.C("#e0d6bd"), Color.WHITE, 3)
 	elif i == 1:
+		# sans carki
 		var cl := ["#ffb300", "#26c6da", "#ef6c00", "#8e24aa", "#43a047", "#e53935"]
+		Gfx.circle(c, x, y + 1, 20, OL)
+		var sp: float = m.t * (2.0 if P().wheel_free() else 0.4)
 		for k in 6:
-			var pts := [[x, y]]
-			for j in 6:
-				var a: float = m.t * (2.0 if P().wheel_free() else 0.4) + (k + j / 5.0) * 1.0472
-				pts.append([x + cos(a) * 17.0, y + sin(a) * 17.0])
+			var pts := [[x, y + 1]]
+			for j in 7:
+				var a: float = sp + (k + j / 6.0) * 1.0472
+				pts.append([x + cos(a) * 17.0, y + 1 + sin(a) * 17.0])
 			Gfx.poly(c, pts, Gfx.C(cl[k]))
-		Gfx.poly(c, [[x - 5, y - 22], [x + 5, y - 22], [x, y - 14]], Color.WHITE)
+		Gfx.circle(c, x, y + 1, 17, Color(1, 1, 1, 0.0))
+		Gfx.ellipse_line(c, x, y + 1, 17, 17, Gfx.C("#fff3c4"), 2.0)
+		for k in 6:
+			var a2: float = sp + k * 1.0472
+			Gfx.circle(c, x + cos(a2) * 17, y + 1 + sin(a2) * 17, 1.6, Color.WHITE)
+		Gfx.sphere(c, x, y + 1, 5, Gfx.C("#c79100"), Gfx.C("#fff3c4"), 4)
+		Gfx.poly(c, [[x - 6, y - 24], [x + 6, y - 24], [x, y - 13]], OL)
+		Gfx.poly(c, [[x - 4, y - 22.5], [x + 4, y - 22.5], [x, y - 15.5]], Gfx.C("#ff5252"))
 	elif i == 4:
-		c.draw_set_transform(Vector2(x, 0.0), 0.0, Vector2.ONE)
-		Skins.evacc(c, 12.0, y + 6.0, 4, m.t)
-		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# yilbasi agaci
+		var OLc := Gfx.OL
+		Gfx.rrect(c, x - 3.5, y + 12, 7, 7, 1.5, OLc)
+		Gfx.rect(c, x - 2.5, y + 12, 5, 6, Gfx.C("#8d5a2b"))
+		var tw := [[16.0, 14.0, 3.0], [13.0, 5.0, -6.0], [9.5, -3.0, -14.0]]
+		for ti in 3:
+			var q: Array = tw[ti]
+			Gfx.poly(c, [[x - q[0] - 1.5, y + q[1] + 1.5], [x + q[0] + 1.5, y + q[1] + 1.5], [x, y + q[2] - 2.5]], OLc)
+			Gfx.poly(c, [[x - q[0], y + q[1]], [x + q[0], y + q[1]], [x, y + q[2]]], Gfx.C("#2e9d3f") if ti % 2 == 0 else Gfx.C("#3cb04e"))
+			Gfx.poly(c, [[x - q[0], y + q[1]], [x, y + q[1]], [x, y + q[2]]], Color(0, 0.2, 0.05, 0.25))
+		var oc := ["#e53935", "#ffd54f", "#29b6f6", "#ec407a"]
+		var op := [[-6, 10], [5, 9], [-1, 1], [-5, -1], [4, -8]]
+		for oi in 5:
+			var on2 := sin(m.t * 4.0 + oi * 1.9) > -0.3
+			Gfx.sphere(c, x + op[oi][0], y + op[oi][1], 2.3, Gfx.C(oc[oi % 4]).darkened(0.1 if on2 else 0.5), Gfx.C(oc[oi % 4]).lightened(0.5), 3)
+		var sr: Array = []
+		for si in 10:
+			var sa := -PI / 2.0 + si * PI / 5.0
+			var sq2 := 3.0 if si % 2 == 1 else 7.0
+			sr.append([x + cos(sa) * sq2, y - 18 + sin(sa) * sq2])
+		Gfx.poly(c, sr, Gfx.C("#ffd54f"))
+		Gfx.sparkle(c, x + 5, y - 20, 6.0 * (0.6 + 0.4 * sin(m.t * 5.0)))
 	elif i == 2:
 		_pet(c, maxi(P().pet_s, 0), x, y + 2, 15.0)
 	else:
-		Gfx.rect(c, x - 11, y - 14, 22, 28, Color.WHITE)
-		Gfx.rect(c, x - 7, y - 9, 3, 3, Gfx.C("#43a047"))
-		Gfx.rect(c, x - 2, y - 9, 9, 3, Gfx.C("#43a047"))
-		Gfx.rect(c, x - 7, y - 1, 3, 3, Gfx.C("#43a047"))
-		Gfx.rect(c, x - 2, y - 1, 9, 3, Gfx.C("#43a047"))
-		Gfx.rect(c, x - 7, y + 7, 3, 3, Gfx.C("#43a047"))
-		Gfx.rect(c, x - 2, y + 7, 9, 3, Gfx.C("#43a047"))
+		# gorev defteri
+		Gfx.soft_shadow(c, x, y + 17, 12.0, 3.0, 0.25)
+		Gfx.rrect(c, x - 14, y - 18, 28, 36, 5, OL)
+		Gfx.vgrad_r(c, x - 13, y - 17, 26, 34, 4, Color.WHITE, Gfx.C("#d9e2ea"))
+		Gfx.rrect(c, x - 8, y - 22, 16, 9, 3, OL)
+		Gfx.vgrad_r(c, x - 7, y - 21, 14, 7, 2, Gfx.C("#90a4ae"), Gfx.C("#546e7a"))
+		Gfx.circle(c, x, y - 18, 1.8, Color.WHITE)
+		for r in 3:
+			var yy := y - 8 + r * 9
+			Gfx.rrect(c, x - 9, yy - 3, 6, 6, 2, Gfx.C("#43a047") if r < 2 else Gfx.C("#b0bec5"))
+			if r < 2:
+				Gfx.poly_line(c, [[x - 8, yy], [x - 6.5, yy + 1.8], [x - 4, yy - 2]], Color.WHITE, 1.6)
+			Gfx.rrect(c, x - 1, yy - 1.5, 10, 3, 1.5, Gfx.C("#78909c"))
 
 func _nav_icon(c: CanvasItem, i: int, x: float, y: float) -> void:
-	var g := Gfx.C("#ffd54f")
+	var OL := Gfx.OL
 	match i:
 		0:
-			Gfx.poly(c, [[x - 12, y - 14], [x + 12, y - 14], [x + 9, y + 2], [x - 9, y + 2]], g)
-			Gfx.rect(c, x - 3, y + 2, 6, 8, g)
-			Gfx.rect(c, x - 9, y + 10, 18, 4, g)
+			# kupa
+			for q in [-1, 1]:
+				Gfx.ellipse_line(c, x + q * 12, y - 6, 5, 6, OL, 4.0)
+				Gfx.ellipse_line(c, x + q * 12, y - 6, 5, 6, Gfx.C("#e0a800"), 2.0)
+			Gfx.poly(c, [[x - 13, y - 15], [x + 13, y - 15], [x + 10, y + 3], [x + 4, y + 8], [x - 4, y + 8], [x - 10, y + 3]], OL)
+			Gfx.poly(c, [[x - 11.5, y - 13.5], [x + 11.5, y - 13.5], [x + 8.5, y + 2], [x + 3, y + 6.5], [x - 3, y + 6.5], [x - 8.5, y + 2]], Gfx.C("#ffca28"))
+			Gfx.poly(c, [[x - 11.5, y - 13.5], [x - 4, y - 13.5], [x - 3, y + 6.5], [x - 8.5, y + 2]], Color(1, 1, 0.8, 0.55))
+			Gfx.rect(c, x - 3, y + 7, 6, 5, Gfx.C("#e09a00"))
+			Gfx.rrect(c, x - 10, y + 11, 20, 5, 2, OL)
+			Gfx.rrect(c, x - 9, y + 12, 18, 3, 1.5, Gfx.C("#8d5a1b"))
+			Gfx.sparkle(c, x + 6, y - 8, 5)
 		1:
-			Gfx.poly(c, [[x - 14, y + 10], [x - 14, y - 8], [x - 7, y], [x, y - 14], [x + 7, y], [x + 14, y - 8], [x + 14, y + 10]], g)
+			# tac
+			var pts := [[x - 15, y + 11], [x - 16, y - 9], [x - 8, y - 1], [x, y - 15], [x + 8, y - 1], [x + 16, y - 9], [x + 15, y + 11]]
+			Gfx.poly(c, pts, OL)
+			Gfx.poly(c, [[x - 13.5, y + 9.5], [x - 14, y - 6], [x - 7.5, y + 1], [x, y - 12], [x + 7.5, y + 1], [x + 14, y - 6], [x + 13.5, y + 9.5]], Gfx.C("#ffca28"))
+			Gfx.poly(c, [[x - 13.5, y + 9.5], [x - 14, y - 6], [x - 7.5, y + 1], [x - 5, y + 9.5]], Color(1, 1, 0.8, 0.5))
+			Gfx.rect(c, x - 13.5, y + 5, 27, 4.5, Gfx.C("#e09a00"))
+			Gfx.sphere(c, x, y - 15, 3.2, Gfx.C("#e53935"), Gfx.C("#ffcdd2"), 3)
+			Gfx.sphere(c, x - 16, y - 9, 2.6, Gfx.C("#26c6da"), Color.WHITE, 3)
+			Gfx.sphere(c, x + 16, y - 9, 2.6, Gfx.C("#26c6da"), Color.WHITE, 3)
+			Gfx.circle(c, x, y + 7.2, 1.6, Gfx.C("#fff3c4"))
 		2:
-			Gfx.circle(c, x, y + 2, 11, Gfx.C("#ffc107"))
-			Gfx.circle(c, x, y + 2, 7, Gfx.C("#fff59d"))
-			Gfx.poly(c, [[x - 8, y - 14], [x - 2, y - 14], [x, y - 6], [x - 6, y - 6]], Gfx.C("#e53935"))
-			Gfx.poly(c, [[x + 8, y - 14], [x + 2, y - 14], [x, y - 6], [x + 6, y - 6]], Gfx.C("#c62828"))
+			# madalya
+			Gfx.poly(c, [[x - 11, y - 17], [x - 3, y - 17], [x + 2, y - 4], [x - 5, y - 4]], OL)
+			Gfx.poly(c, [[x + 11, y - 17], [x + 3, y - 17], [x - 2, y - 4], [x + 5, y - 4]], OL)
+			Gfx.poly(c, [[x - 9.5, y - 16], [x - 4, y - 16], [x, y - 5], [x - 4.5, y - 5]], Gfx.C("#e53935"))
+			Gfx.poly(c, [[x + 9.5, y - 16], [x + 4, y - 16], [x, y - 5], [x + 4.5, y - 5]], Gfx.C("#1e88e5"))
+			Gfx.circle(c, x, y + 4, 13, OL)
+			Gfx.sphere(c, x, y + 4, 11.5, Gfx.C("#e09a00"), Gfx.C("#fff3a0"), 6)
+			Gfx.ellipse_line(c, x, y + 4, 8, 8, Gfx.C("#b87800"), 1.4)
+			Gfx.poly(c, [[x, y - 2], [x + 2.2, y + 2.5], [x + 7, y + 3], [x + 3.5, y + 6], [x + 4.5, y + 11], [x, y + 8.2], [x - 4.5, y + 11], [x - 3.5, y + 6], [x - 7, y + 3], [x - 2.2, y + 2.5]], Gfx.C("#fffde7"))
 		3:
-			Gfx.rrect(c, x - 13, y - 6, 26, 20, 4, Gfx.C("#ff9800"))
-			Gfx.ellipse_line(c, x, y - 6, 7, 7, Color.WHITE, 3.0)
+			# alisveris cantasi
+			Gfx.poly_line(c, [[x - 7, y - 4], [x - 7, y - 14], [x + 7, y - 14], [x + 7, y - 4]], OL, 5.0)
+			Gfx.poly_line(c, [[x - 7, y - 4], [x - 7, y - 14], [x + 7, y - 14], [x + 7, y - 4]], Gfx.C("#ffe0b2"), 2.4)
+			Gfx.poly(c, [[x - 14, y - 6], [x + 14, y - 6], [x + 16, y + 14], [x - 16, y + 14]], OL)
+			Gfx.poly(c, [[x - 12.5, y - 4.5], [x + 12.5, y - 4.5], [x + 14, y + 12.5], [x - 14, y + 12.5]], Gfx.C("#ff9800"))
+			Gfx.poly(c, [[x - 12.5, y - 4.5], [x - 4, y - 4.5], [x - 5, y + 12.5], [x - 14, y + 12.5]], Color(1, 0.9, 0.6, 0.45))
+			Gfx.poly(c, [[x + 6, y - 4.5], [x + 12.5, y - 4.5], [x + 14, y + 12.5], [x + 5, y + 12.5]], Color(0.5, 0.2, 0, 0.3))
+			Gfx.sphere(c, x, y + 3, 5.5, Gfx.C("#fbc02d"), Gfx.C("#fff9c4"), 4)
+			Gfx.text(c, "$", x, y + 3, 8, Gfx.C("#a66a00"))
 		4:
-			Gfx.ellipse_line(c, x, y, 14, 14, Gfx.C("#26c6da"), 3.0)
-			Gfx.ellipse_line(c, x, y, 8, 8, Gfx.C("#26c6da"), 3.0)
-			Gfx.circle(c, x, y, 3, Gfx.C("#26c6da"))
+			# hedef
+			Gfx.circle(c, x, y, 16, OL)
+			Gfx.circle(c, x, y, 14.5, Gfx.C("#eceff1"))
+			Gfx.circle(c, x, y, 11, Gfx.C("#e53935"))
+			Gfx.circle(c, x, y, 7.5, Gfx.C("#eceff1"))
+			Gfx.circle(c, x, y, 4.5, Gfx.C("#e53935"))
+			Gfx.circle(c, x, y, 1.8, Gfx.C("#fff3c4"))
+			Gfx.line(c, x + 1, y - 1, x + 15, y - 15, OL, 4.0)
+			Gfx.line(c, x + 1, y - 1, x + 15, y - 15, Gfx.C("#ffca28"), 2.0)
+			Gfx.poly(c, [[x + 13, y - 17], [x + 18, y - 18], [x + 17, y - 13], [x + 14, y - 14]], Gfx.C("#26c6da"))
 		_:
-			Gfx.circle(c, x, y, 11, Gfx.C("#b39ddb"))
-			Gfx.circle(c, x, y, 5, Color(0.078, 0.031, 0.125, 1))
-			for k in 8:
-				var a := k * PI / 4.0
-				Gfx.line(c, x + cos(a) * 11, y + sin(a) * 11, x + cos(a) * 15, y + sin(a) * 15, Gfx.C("#b39ddb"), 4.0)
+			# disli
+			var teeth := PackedVector2Array()
+			for k in 16:
+				var a := k * TAU / 16.0
+				var r := 15.5 if (k % 2 == 0) else 11.5
+				var a2 := a + TAU / 32.0
+				teeth.append(Vector2(x + cos(a - 0.12) * r, y + sin(a - 0.12) * r))
+				teeth.append(Vector2(x + cos(a2 + 0.12) * r, y + sin(a2 + 0.12) * r))
+			Gfx.circle(c, x, y, 17, OL)
+			var gp: Array = []
+			for p in teeth:
+				gp.append([p.x, p.y])
+			Gfx.poly(c, gp, Gfx.C("#9aa5b1"))
+			Gfx.sphere(c, x, y, 11.5, Gfx.C("#78849a"), Gfx.C("#e3e8ef"), 6)
+			Gfx.circle(c, x, y, 5.5, OL)
+			Gfx.circle(c, x, y, 4.2, Gfx.C("#2a1a40"))
 
 # ---------------------------------------------------------------- meyve secimi
 func _select(c: CanvasItem) -> void:
@@ -633,6 +753,8 @@ func edit_overlay(c: CanvasItem) -> void:
 
 # ---------------------------------------------------------------- hub: gunluk, cark, yoldas, gorev
 func _hub(c: CanvasItem) -> void:
+	if not side_open(hubT):
+		hubT = 0
 	pills(c)
 	var names := [["GÜNLÜK", "DAILY"], ["ÇARK", "WHEEL"], ["YOLDAŞ", "PETS"], ["GÖREV", "TASKS"], ["YILBAŞI", "NEW YEAR"]]
 	var nt := 5 if P().ev_on() else 4
@@ -641,7 +763,13 @@ func _hub(c: CanvasItem) -> void:
 	for i in nt:
 		var x := (14.0 if nt == 4 else 10.0) + i * gap
 		Gfx.rrect(c, x, 58, tw, 38, 14, Gfx.C("#7e57c2") if i == hubT else Color(0.078, 0.031, 0.125, 0.7))
-		Gfx.text(c, names[i][1 if m.lang == "en" else 0], x + tw / 2, 77, 16 if nt == 4 else 13, Color.WHITE)
+		if side_open(i):
+			Gfx.text(c, names[i][1 if m.lang == "en" else 0], x + tw / 2, 77, 16 if nt == 4 else 13, Color.WHITE)
+		else:
+			Gfx.galpha = 0.4
+			Gfx.text(c, names[i][1 if m.lang == "en" else 0], x + tw / 2 + 8, 77, 16 if nt == 4 else 13, Color.WHITE)
+			Gfx.galpha = 1.0
+			Gfx.lock(c, x + 16, 77, 0.9)
 		area("hub_" + str(i), x, 58, tw, 38)
 	match hubT:
 		0: _hub_daily(c)
@@ -791,7 +919,11 @@ func _spin() -> void:
 func _hub_on(id: String) -> void:
 	var pr := P()
 	if id.begins_with("hub_"):
-		hubT = int(id.substr(4))
+		var ht := int(id.substr(4))
+		if not side_open(ht):
+			lock_msg(SIDEK[ht])
+			return
+		hubT = ht
 	elif id == "claim":
 		pr.claim_daily()
 		m.snd(700, 0.3, "tri", 0.1, 500)
@@ -880,8 +1012,12 @@ func _hub_event(c: CanvasItem) -> void:
 	if e.is_empty():
 		Gfx.text(c, T("Etkinlik bitti. Seneye görüşürüz!", "The event is over. See you next year!"), CX, 300, 20, Color.WHITE)
 		return
-	Gfx.text(c, T("YILBAŞI ÖZEL", "NEW YEAR SPECIAL"), CX, 120, 26, Gfx.C("#ffd54f"))
-	Gfx.text(c, (T("Hoş geldin ", "Welcome ") + str(e.yr) + "! " + T("Özel kostümler, ", "Special costumes, ") + str(e.left) + T(" gün kaldı", " day(s) left")), CX, 148, 14, Color.WHITE)
+	Gfx.rrect(c, 30, 104, 420, 58, 16, Color(0.55, 0.08, 0.1, 0.55))
+	Gfx.rrect_line(c, 30, 104, 420, 58, 16, Gfx.C("#ffd54f"), 2.5)
+	Gfx.text(c, T("YILBAŞI ÖZEL", "NEW YEAR SPECIAL"), CX, 126, 26, Gfx.C("#ffd54f"), "center", true)
+	Gfx.text(c, (T("Hoş geldin ", "Welcome ") + str(e.yr) + "! " + str(e.left) + T(" gün kaldı", " day(s) left")), CX, 150, 14, Color.WHITE)
+	for q in [-1, 1]:
+		Gfx.sparkle(c, CX + q * 185, 133, 9.0 * (0.6 + 0.4 * sin(m.t * 4.0 + q)))
 	for i in 3:
 		var y := 166.0 + i * 160.0
 		var it: Array = Skins.EVI[i]

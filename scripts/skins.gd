@@ -180,35 +180,89 @@ static func after(c: CanvasItem, th: String, r: float, cy: float, sz: float, k: 
 			for q in [-1, 1]:
 				v.begin(); v.mv(0, cy + r * 0.98); v.ln(q * r * 0.9, cy + r * 0.62); v.ln(q * r * 0.62, cy + r * 1.12); v.closep(); v.fs_()
 
+static func _bz(p0: Vector2, p1: Vector2, p2: Vector2, n: int = 10) -> Array:
+	var o: Array = []
+	for i in n + 1:
+		var k := float(i) / n
+		var q := p0.lerp(p1, k).lerp(p1.lerp(p2, k), k)
+		o.append([q.x, q.y])
+	return o
+
 # Yilbasi aksesuarlari: mask bit1 sapka, bit2 atki, bit4 cam sapka
 static func evacc(c: CanvasItem, r: float, cy: float, m: int, t: float) -> void:
 	if m == 0:
 		return
-	var v := Cv.new(c)
-	v.S(RGB(0, 0, 0, 0.45), 2.0)
+	var OL := Gfx.OL
 	if m & 2:
-		v.F(K("#c62828")); v.begin(); v.rr(-r * 0.85, cy + r * 0.62, r * 1.7, r * 0.26, r * 0.13); v.fs_()
-		v.F(K("#2e7d32"))
+		# atki: orgulu bant + sarkan uc + puskul
+		var tail: Array = [[r * 0.3, cy + r * 0.8], [r * 0.62, cy + r * 0.82], [r * 0.7, cy + r * 1.5], [r * 0.34, cy + r * 1.54]]
+		Gfx.poly(c, tail, OL)
+		Gfx.rrect(c, r * 0.3, cy + r * 0.82, r * 0.34, r * 0.66, r * 0.06, Gfx.C("#d32f2f"))
+		Gfx.rect(c, r * 0.3, cy + r * 1.05, r * 0.34, r * 0.12, Gfx.C("#fff8e1"))
+		Gfx.rect(c, r * 0.3, cy + r * 1.28, r * 0.34, r * 0.1, Gfx.C("#2e7d32"))
 		for i in 4:
-			v.fr(-r * 0.7 + i * r * 0.4, cy + r * 0.64, r * 0.14, r * 0.22)
-		v.F(K("#c62828")); v.begin(); v.rr(r * 0.35, cy + r * 0.8, r * 0.26, r * 0.6, r * 0.08); v.fs_()
-		v.F(K("#2e7d32")); v.fr(r * 0.37, cy + r * 1.0, r * 0.22, r * 0.1)
+			Gfx.line(c, r * (0.34 + i * 0.09), cy + r * 1.48, r * (0.33 + i * 0.09), cy + r * 1.62, Gfx.C("#fff8e1"), r * 0.05)
+		Gfx.rrect(c, -r * 0.9, cy + r * 0.58, r * 1.8, r * 0.34, r * 0.17, OL)
+		Gfx.vgrad_r(c, -r * 0.87, cy + r * 0.61, r * 1.74, r * 0.28, r * 0.14, Gfx.C("#ef5350"), Gfx.C("#b71c1c"))
+		for i in 7:
+			var sx := -r * 0.78 + i * r * 0.26
+			Gfx.poly(c, [[sx, cy + r * 0.62], [sx + r * 0.1, cy + r * 0.62], [sx + r * 0.02, cy + r * 0.88], [sx - r * 0.08, cy + r * 0.88]], Gfx.C("#fff8e1") if i % 2 == 0 else Gfx.C("#2e7d32"))
+		Gfx.rect(c, -r * 0.8, cy + r * 0.63, r * 1.6, r * 0.04, Color(1, 1, 1, 0.35))
 	if m & 4:
-		v.F(K("#2e7d32")); v.begin(); v.mv(-r * 0.78, cy - r * 0.8); v.ln(r * 0.78, cy - r * 0.8); v.ln(0, cy - r * 1.55); v.closep(); v.fs_()
-		v.F(K("#388e3c")); v.begin(); v.mv(-r * 0.52, cy - r * 1.3); v.ln(r * 0.52, cy - r * 1.3); v.ln(0, cy - r * 2.0); v.closep(); v.fs_()
-		var cl := ["#e53935", "#ffd54f", "#29b6f6", "#ec407a", "#ffffff"]
-		var pp := [[-0.4, -0.95], [0.38, -1.0], [0.0, -1.2], [-0.2, -1.55], [0.2, -1.5]]
-		for i in 5:
-			v.ga = 1.0 if sin(t * 4.0 + i * 1.9) > -0.3 else 0.35
-			v.F(K(cl[i])); v.begin(); v.cir(pp[i][0] * r, cy + pp[i][1] * r, r * 0.07); v.fill()
-		v.ga = 1.0
-		v.F(K("#ffd54f")); v.begin()
+		# isikli cam sapka
+		var tiers := [[0.82, -0.78, -1.28], [0.64, -1.18, -1.7], [0.44, -1.58, -2.08]]
+		for ti in 3:
+			var tr: Array = tiers[ti]
+			var w: float = tr[0] * r
+			var yb: float = cy + tr[1] * r
+			var yt: float = cy + tr[2] * r
+			Gfx.poly(c, [[-w - 2, yb + 2], [w + 2, yb + 2], [0, yt - 3]], OL)
+			Gfx.poly(c, [[-w, yb], [w, yb], [0, yt]], Gfx.C("#2e7d32") if ti % 2 == 0 else Gfx.C("#388e3c"))
+			Gfx.poly(c, [[-w, yb], [0, yb], [0, yt]], Color(0.0, 0.25, 0.05, 0.28))
+			Gfx.poly(c, [[w * 0.1, yb - 1], [w * 0.7, yb - 1], [w * 0.1, yt + (yb - yt) * 0.45]], Color(1, 1, 1, 0.12))
+			Gfx.poly(c, [[-w, yb], [-w * 0.6, yb - 4], [-w * 0.3, yb], [0, yb - 4], [w * 0.3, yb], [w * 0.6, yb - 4], [w, yb]], Color(1, 1, 1, 0.8))
+		var cl := ["#e53935", "#ffd54f", "#29b6f6", "#ec407a", "#ffffff", "#ff9800"]
+		var pp := [[-0.5, -0.95], [0.48, -0.98], [0.0, -1.14], [-0.3, -1.4], [0.3, -1.42], [0.0, -1.8]]
+		for i in 6:
+			var on := sin(t * 4.0 + i * 1.9) > -0.3
+			if on:
+				Gfx.circle(c, pp[i][0] * r, cy + pp[i][1] * r, r * 0.15, Color(Gfx.C(cl[i]), 0.28))
+			Gfx.sphere(c, pp[i][0] * r, cy + pp[i][1] * r, r * 0.075, Gfx.C(cl[i]).darkened(0.25 if on else 0.55), Gfx.C(cl[i]).lightened(0.5 if on else 0.0), 3)
+		Gfx.poly(c, [[-r * 0.5, cy - r * 1.3], [-r * 0.1, cy - r * 1.52], [r * 0.3, cy - r * 1.26], [r * 0.5, cy - r * 1.6]], Color(1, 0.85, 0.3, 0.0))
+		var star: Array = []
 		for i in 10:
 			var a := -PI / 2.0 + i * PI / 5.0
-			var q := r * 0.1 if i % 2 == 1 else r * 0.24
-			v.ln(cos(a) * q, cy - r * 2.05 + sin(a) * q)
-		v.closep(); v.fs_()
+			var q := r * 0.11 if i % 2 == 1 else r * 0.27
+			star.append([cos(a) * q, cy - r * 2.17 + sin(a) * q])
+		Gfx.poly(c, star, OL)
+		var st2: Array = []
+		for i in 10:
+			var a2 := -PI / 2.0 + i * PI / 5.0
+			var q2 := r * 0.09 if i % 2 == 1 else r * 0.22
+			st2.append([cos(a2) * q2, cy - r * 2.17 + sin(a2) * q2])
+		Gfx.poly(c, st2, Gfx.C("#ffd54f"))
+		Gfx.sparkle(c, r * 0.1, cy - r * 2.2, r * 0.22 * (0.6 + 0.4 * sin(t * 5.0)))
 	if m & 1:
-		v.F(K("#d32f2f")); v.begin(); v.mv(-r * 0.7, cy - r * 0.78); v.qc(-r * 0.5, cy - r * 1.8, r * 0.55, cy - r * 1.75); v.qc(r * 0.45, cy - r * 1.3, r * 0.75, cy - r * 0.78); v.closep(); v.fs_()
-		v.F(Color.WHITE); v.begin(); v.rr(-r * 0.85, cy - r * 0.98, r * 1.7, r * 0.3, r * 0.15); v.fs_()
-		v.begin(); v.cir(r * 0.58, cy - r * 1.75, r * 0.17); v.fs_()
+		# Noel Baba sapkasi: kavisli uc + puskul + kurk
+		var wob := sin(t * 3.0) * r * 0.05
+		var l1 := _bz(Vector2(-r * 0.72, cy - r * 0.76), Vector2(-r * 0.55, cy - r * 1.95), Vector2(r * 0.55 + wob, cy - r * 1.55))
+		var l2 := _bz(Vector2(r * 0.55 + wob, cy - r * 1.55), Vector2(r * 0.55, cy - r * 1.25), Vector2(r * 0.78, cy - r * 0.76))
+		var hat: Array = l1 + l2
+		Gfx.poly(c, hat, OL)
+		var inner: Array = []
+		for p in hat:
+			inner.append([p[0] * 0.97, p[1] * 0.985 + cy * 0.015])
+		Gfx.poly(c, inner, Gfx.C("#d32f2f"))
+		var hl := _bz(Vector2(-r * 0.5, cy - r * 0.95), Vector2(-r * 0.44, cy - r * 1.55), Vector2(-r * 0.1, cy - r * 1.6), 6)
+		Gfx.poly_line(c, hl, Color(1, 0.6, 0.6, 0.5), r * 0.1)
+		Gfx.poly(c, [[r * 0.2, cy - r * 0.8], [r * 0.7, cy - r * 0.8], [r * 0.5, cy - r * 1.4], [r * 0.3, cy - r * 1.5]], Color(0.5, 0.0, 0.0, 0.22))
+		Gfx.rrect(c, -r * 0.9, cy - r * 1.02, r * 1.8, r * 0.36, r * 0.18, OL)
+		Gfx.rrect(c, -r * 0.87, cy - r * 0.99, r * 1.74, r * 0.3, r * 0.15, Color.WHITE)
+		for i in 7:
+			Gfx.circle(c, -r * 0.78 + i * r * 0.26, cy - r * 0.68, r * 0.085, Color(0.93, 0.93, 0.95))
+		Gfx.rect(c, -r * 0.7, cy - r * 0.96, r * 1.4, r * 0.06, Color(0.82, 0.86, 0.92, 0.7))
+		Gfx.circle(c, r * 0.58 + wob, cy - r * 1.55, r * 0.22, OL)
+		Gfx.sphere(c, r * 0.58 + wob, cy - r * 1.55, r * 0.2, Gfx.C("#d9dde4"), Color.WHITE, 5)
+		for i in 6:
+			var a3 := i * 1.05
+			Gfx.circle(c, r * 0.58 + wob + cos(a3) * r * 0.19, cy - r * 1.55 + sin(a3) * r * 0.19, r * 0.06, Color.WHITE)

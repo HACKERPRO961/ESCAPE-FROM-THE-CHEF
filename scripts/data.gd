@@ -4,6 +4,8 @@ extends RefCounted
 
 const COST := [0, 100, 200, 300, 450, 5, 10, 15]
 const CUR := [0, 0, 0, 0, 0, 1, 1, 1]   # 1 = elmas
+# Ozellik kilitleri: gereken oyuncu seviyesi (ekranda 'Sv N')
+const UNL := {"lb": 2, "wheel": 2, "badges": 3, "goals": 3, "pets": 4, "tasks": 4}
 const LX := [0, 100, 300, 650, 1100, 1800, 2800, 4200, 6200, 9000]
 const LV := [["Yeni Mezun", "Fresh Graduate"], ["Çırak", "Apprentice"], ["Kalfa", "Journeyman"], ["Komi", "Commis"], ["Aşçıbaşı Yardımcısı", "Sous Chef"], ["Usta Aşçı", "Master Cook"], ["Baş Aşçı", "Head Chef"], ["Mutfak Şefi", "Kitchen Chef"], ["Yıldızlı Şef", "Star Chef"], ["Efsane Şef", "Legendary Chef"]]
 const TIERX := [20, 50, 100]

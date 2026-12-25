@@ -42,11 +42,13 @@ var promo := OS.get_cmdline_user_args().has("--promo")
 var _ema := 0.016
 var _slow := 0.0
 var rinfo: Dictionary = {}
+const GALLERY := true
 const MENU_ST := ["menu", "select", "shop", "goals", "badges", "prof", "hub", "set", "lb", "cos", "prem"]
 
 # kosu durumu
 var d := 0.0
-var sp := 12.0
+const SP0 := 17.0
+var sp := 17.0
 var lane := 0
 var px := 0.0
 var cx := 0.0
@@ -214,6 +216,8 @@ func _ready() -> void:
 		if args.has("d"):
 			d = float(args["d"])
 		cd = 0.0
+	elif s0 == "gallery":
+		st = "gallery"
 	elif s0 in MENU_ST and s0 != "menu":
 		st = s0
 		scr.hubT = int(args.get("hub", "0"))
@@ -245,6 +249,24 @@ func _ready() -> void:
 	if args.has("on"):
 		for id in String(args["on"]).split(","):
 			scr.on(id)
+
+func _gallery() -> void:
+	Gfx.rect(self, 0, 0, Gfx.W, Gfx.H, Color(0.55, 0.45, 0.38))
+	var pg := int(args.get("gpg", "0"))
+	var items := ["fridge", "pot", "shelf", "oil", "special", "roll", "iceblock", "ice", "table", "cart", "flour", "oven", "hang", "mouse", "sauce", "dough", "snowball", "chair", "vent", "gap"]
+	var per := 6
+	for k in per:
+		var i := pg * per + k
+		if i >= items.size():
+			break
+		var cx := 120.0 + (k % 2) * 240.0
+		var cy := 270.0 + (k / 2) * 250.0
+		var o := {"t": items[i], "l": 0.0, "z": 0.0, "zi": int(args.get("zi", "0")), "rv": 8, "ph": 0.7, "jt": [0.2, 0.5, 0.8, 0.3, 0.6, 0.1, 0.9, 0.4, 0.7, 0.2, 0.5, 0.8, 0.3, 0.6, 0.1, 0.9, 0.4, 0.7, 0.2, 0.5]}
+		set_meta("g", true)
+		draw_set_transform(Vector2(cx - 240.0, cy - 640.0), 0.0, Vector2.ONE)
+		Obs.draw(self, o, t)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Gfx.text(self, items[i], cx, cy + 40, 14, Color.WHITE)
 
 func vibrate(ms: int) -> void:
 	if P.vib and (OS.has_feature("android") or OS.has_feature("ios")):
@@ -288,7 +310,7 @@ func ZN() -> int:
 	return ((int(floor(d / 600.0)) % 4) + 4) % 4
 
 func new_game_state() -> void:
-	d = 0.0; sp = 12.0; lane = 0; px = 0.0; cx = 0.0; jy = 0.0; vy = 0.0; sl = 0.0
+	d = 0.0; sp = SP0; lane = 0; px = 0.0; cx = 0.0; jy = 0.0; vy = 0.0; sl = 0.0
 	hits = 0; ht = 0.0; coins = 0; obs = []; cos_ = []; nx = 20.0; run = 0.0
 	shake = 0.0; fl = 0.0; cz = 0.0; msg = ""; msgT = 0.0; cd = 0.0; shd = 0.0; mag = 0.0; x2 = 0.0
 	stuck = false; stuckT = 0.0; stuckN = 0; stuck_o = {}; fall = 0.0; cl = 0; xs = 0.0
@@ -728,7 +750,13 @@ func _process(delta: float) -> void:
 	Chars.seq = P.seq
 	Chars.evm = P.evw if P.ev_on() else 0
 	if not paused or st != "play":
-		update(dt)
+		# Gercek zamanli simulasyon: yavas cihazda oyun yavaslamaz (yavaslatma avantaji yok).
+		# Uzun kareler <=1/30 sn'lik alt adimlara bolunur; tek karede en fazla 0.25 sn islenir.
+		var rem := minf(delta, 0.25)
+		while rem > 0.0001:
+			var h := minf(rem, 1.0 / 30.0)
+			update(h)
+			rem -= h
 	queue_redraw()
 	if args.has("rec"):
 		rec_n += 1
@@ -737,6 +765,7 @@ func _process(delta: float) -> void:
 		if rec_n - 3 >= int(args.get("recn", "90")):
 			get_tree().quit()
 	if shot_path != "" and test_t >= shot_at:
+		print("[d] ", snapped(d, 0.1), " t=", snapped(test_t, 0.1))
 		get_viewport().get_texture().get_image().save_png(shot_path)
 		print("SHOT ", shot_path)
 		get_tree().quit()
@@ -771,6 +800,10 @@ func update(dt: float) -> void:
 		if toast_t > 2.8:
 			P.toasts.pop_front()
 			toast_t = 0.0
+	if st == "menu" and P.obd == 1 and not scr.editing and P.toasts.is_empty() and not promo:
+		var pu: Array = guide.pending_unlocks()
+		if not pu.is_empty():
+			guide.intro_start(pu)
 	if st in MENU_ST or st == "ob" or st == "tour":
 		d += 5.0 * dt; run += dt * 9.0
 		scr.update(dt)
@@ -804,7 +837,7 @@ func update(dt: float) -> void:
 			over("")
 		return
 	var stp2 := int(floor(sc() / 200.0)) + 4 * int(floor(d / 600.0))
-	var tgs := minf(32.0, 12.0 + stp2 * 0.55)
+	var tgs := minf(40.0, SP0 + stp2 * 0.8)
 	stp = stp2
 	sp += (tgs - sp) * minf(1.0, dt * 2.5)
 	var v := sp * dt
@@ -1049,6 +1082,8 @@ func _draw() -> void:
 		_hud()
 		if tut.on:
 			guide.tut_draw(self)
+	elif st == "gallery":
+		_gallery()
 	elif st == "ob":
 		guide.ob_draw(self)
 	elif st == "tour":
@@ -1182,21 +1217,55 @@ func _toast() -> void:
 	Gfx.galpha = 1.0
 
 func _evfx() -> void:
-	for i in 24:
-		var ph := fposmod(i * 0.173 + t * 0.1, 1.0)
-		var x := fposmod(fposmod(i * 57.3 + sin(t * 0.8 + i) * 24.0, Gfx.W) + Gfx.W, Gfx.W)
-		Gfx.circle(self, x, ph * Gfx.H, 2.0 + (i % 3), Color(1, 1, 1, 0.8))
-	var cols := ["#e53935", "#ffd54f", "#43a047", "#29b6f6", "#ec407a"]
+	# kar: 3 katman (uzak/yakin), yavas-hizli, ruzgarla salinim
+	for i in 46:
+		var layer := i % 3
+		var spd := 0.05 + layer * 0.05
+		var ph := fposmod(i * 0.137 + t * spd, 1.0)
+		var x := fposmod(i * 61.7 + sin(t * 0.7 + i) * (14.0 + layer * 10.0) + t * 6.0 * layer, Gfx.W)
+		var r := 1.4 + layer * 1.3
+		var a := 0.45 + layer * 0.2
+		var y := ph * Gfx.H
+		if layer == 2:
+			for k in 3:
+				var an := k * PI / 3.0 + t * 0.6 + i
+				Gfx.line(self, x - cos(an) * r * 1.7, y - sin(an) * r * 1.7, x + cos(an) * r * 1.7, y + sin(an) * r * 1.7, Color(1, 1, 1, a), 1.1)
+		else:
+			Gfx.circle(self, x, y, r, Color(1, 1, 1, a))
+	# cam girlandi
+	var n := 15
 	var pts: Array = []
-	for i in 15:
-		var x := i * Gfx.W / 14.0
-		pts.append([x, 6.0 + sin(i * PI) * 4.0 + absf(sin(i * 0.5)) * 5.0])
-	Gfx.poly_line(self, pts, Gfx.C("#1b5e20"), 2.0)
-	for i in 15:
+	for i in n + 1:
+		var x0 := i * Gfx.W / float(n)
+		pts.append([x0, 4.0 + sin(i * PI) * 3.0 + absf(sin(i * 0.5)) * 5.0])
+	Gfx.poly_line(self, pts, Color(0.04, 0.2, 0.06), 9.0)
+	Gfx.poly_line(self, pts, Gfx.C("#1b5e20"), 7.0)
+	Gfx.poly_line(self, pts, Gfx.C("#2e7d32"), 3.6)
+	for i in 60:
+		var k := float(i) / 60.0 * n
+		var i0 := int(k)
+		var f := k - i0
+		if i0 >= n:
+			continue
+		var px: float = lerpf(pts[i0][0], pts[i0 + 1][0], f)
+		var py: float = lerpf(pts[i0][1], pts[i0 + 1][1], f)
+		var d := -1.0 if i % 2 == 0 else 1.0
+		Gfx.line(self, px, py, px + d * 3.0, py + 7.0 + (i % 3), Gfx.C("#1b5e20") if i % 3 else Gfx.C("#43a047"), 1.6)
+	var cols := ["#e53935", "#ffd54f", "#29b6f6", "#ec407a", "#ffa726"]
+	for i in n + 1:
 		var on := sin(t * 3.0 + i * 1.7) > -0.2
-		Gfx.galpha = 1.0 if on else 0.4
-		Gfx.circle(self, pts[i][0], pts[i][1] + 6.0, 5.0, Gfx.C(cols[i % 5]))
+		var bx: float = pts[i][0]
+		var by: float = pts[i][1] + 8.0
+		Gfx.rect(self, bx - 2.0, by - 5.0, 4.0, 4.0, Gfx.C("#37474f"))
 		if on:
-			Gfx.galpha = 0.25
-			Gfx.circle(self, pts[i][0], pts[i][1] + 6.0, 10.0, Gfx.C(cols[i % 5]))
+			Gfx.circle(self, bx, by + 1.0, 11.0, Color(Gfx.C(cols[i % 5]), 0.22))
+		Gfx.sphere(self, bx, by + 2.0, 4.6, Gfx.C(cols[i % 5]).darkened(0.2 if on else 0.55), Gfx.C(cols[i % 5]).lightened(0.55 if on else 0.0), 3)
+	# kirmizi kurdeleler + meyveler
+	for i in [2, 7, 12]:
+		var bx2: float = pts[i][0]
+		var by2: float = pts[i][1] + 2.0
+		for q in [-1, 1]:
+			Gfx.ellipse(self, bx2 + q * 7.0, by2, 7.0, 4.0, Gfx.OL, q * 0.4)
+			Gfx.ellipse(self, bx2 + q * 7.0, by2, 6.0, 3.0, Gfx.C("#e53935"), q * 0.4)
+		Gfx.sphere(self, bx2, by2, 3.5, Gfx.C("#b71c1c"), Gfx.C("#ff8a80"), 3)
 	Gfx.galpha = 1.0

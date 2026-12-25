@@ -159,3 +159,40 @@ static func lock(c: CanvasItem, x: float, y: float, k: float = 1.0) -> void:
 	c.draw_arc(Vector2(x, y - 3.0 * k), 5.0 * k, PI, TAU, 12, Color(0.85, 0.87, 0.9), 2.4 * k, true)
 	rrect(c, x - 7.0 * k, y - 3.0 * k, 14.0 * k, 11.0 * k, 3.0 * k, Color(1, 0.84, 0.31))
 	circle(c, x, y + 2.0 * k, 1.6 * k, Color(0.3, 0.2, 0.0))
+
+# ---------- kalite yardimcilari ----------
+const OL := Color(0.09, 0.06, 0.05, 0.7)
+
+static func soft_shadow(c: CanvasItem, x: float, y: float, rx: float, ry: float, a: float = 0.13) -> void:
+	for k in 3:
+		ellipse(c, x, y, rx * (1.0 + 0.2 * (2 - k)), ry * (1.0 + 0.28 * (2 - k)), Color(0, 0, 0, a))
+
+# isik yonu sol-ust olan kure
+static func sphere(c: CanvasItem, x: float, y: float, r: float, dark: Color, light: Color, steps: int = 7) -> void:
+	for i in steps:
+		var t := float(i) / float(steps - 1)
+		circle(c, x - 0.3 * r * t, y - 0.34 * r * t, r * (1.0 - 0.72 * t), dark.lerp(light, t))
+
+static func sphere_e(c: CanvasItem, x: float, y: float, rx: float, ry: float, dark: Color, light: Color, steps: int = 6) -> void:
+	for i in steps:
+		var t := float(i) / float(steps - 1)
+		ellipse(c, x - 0.28 * rx * t, y - 0.3 * ry * t, rx * (1.0 - 0.7 * t), ry * (1.0 - 0.7 * t), dark.lerp(light, t))
+
+static func sparkle(c: CanvasItem, x: float, y: float, r: float, col: Color = Color(1, 1, 1, 0.9)) -> void:
+	poly(c, [[x, y - r], [x + r * 0.22, y - r * 0.22], [x + r, y], [x + r * 0.22, y + r * 0.22], [x, y + r], [x - r * 0.22, y + r * 0.22], [x - r, y], [x - r * 0.22, y - r * 0.22]], col)
+
+static func vgrad_r(c: CanvasItem, x: float, y: float, w: float, h: float, r: float, top: Color, bot: Color) -> void:
+	# yuvarlak koseli dikey gradyan
+	var p := rrect_pts(x, y, w, h, r)
+	var cols := PackedColorArray()
+	for q in p:
+		cols.append(_a(top.lerp(bot, clampf((q.y - y) / maxf(h, 0.01), 0.0, 1.0))))
+	c.draw_polygon(p, cols)
+
+static func hgrad_r(c: CanvasItem, x: float, y: float, w: float, h: float, r: float, a: Color, b: Color, d: Color) -> void:
+	var p := rrect_pts(x, y, w, h, r)
+	var cols := PackedColorArray()
+	for q in p:
+		var k := clampf((q.x - x) / maxf(w, 0.01), 0.0, 1.0)
+		cols.append(_a(a.lerp(b, k * 2.0) if k < 0.5 else b.lerp(d, (k - 0.5) * 2.0)))
+	c.draw_polygon(p, cols)

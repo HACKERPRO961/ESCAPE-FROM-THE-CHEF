@@ -81,8 +81,9 @@ func _ob_do(id: String) -> void:
 			named = true
 			s.start_rename()
 		else:
-			tut_start()
+			tour_start()
 	elif id == "ob_skip":
+		mark_seen_all()
 		m.P.obd = 1
 		m.P.save()
 		m.new_game_state()
@@ -123,7 +124,7 @@ func tut_end(skip: bool) -> void:
 	m.P.save()
 	m.P.toast(T("Öğretici tamam!", "Tutorial complete!"), "+100 " + T("altın", "coins"), "#1b5e20")
 	m.snd(880, 0.1, "sine", 0.1, 400)
-	tour_start()
+	m.st = "menu"
 
 func tut_upd(dt: float) -> void:
 	var t: Dictionary = m.tut
@@ -197,50 +198,89 @@ func tut_draw(c: CanvasItem) -> void:
 	Gfx.text(c, T("GEÇ", "SKIP"), 60, 764, 16, Gfx.C("#dddddd"))
 
 # ------------------------------------------------------------------ menu turu
+var intro_mode := false
+var intro_keys: Array = []
+
+func _catalog() -> Array:
+	var S := Screens
+	var L: Array = []
+	L.append({"k": "play", "u": "", "r": Rect2(110, 554, 260, 88), "t": T("OYNA", "PLAY"), "b": [T("Koşuya buradan başlarsın.", "Start a run from here."), T("Önce meyveni seçersin.", "You pick your fruit first.")]})
+	L.append({"k": "coins", "u": "", "r": Rect2(8, 8, 250, 40), "t": T("ALTIN VE ELMAS", "COINS & GEMS"), "b": [T("Altınla marketten güçlendirme alırsın.", "Spend coins on power-ups in the shop."), T("Elmasla kostüm açarsın.", "Gems unlock costumes.")]})
+	L.append({"k": "lvl", "u": "", "r": Rect2(260, 8, 212, 40), "t": T("SEVİYE ÇUBUĞU", "LEVEL BAR"), "b": [T("Oynadıkça XP kazanıp seviye atlarsın.", "Earn XP as you play and level up."), T("Seviye atladıkça yeni düğmeler açılır.", "New buttons unlock as you level up.")]})
+	var sd := [
+		["", T("GÜNLÜK", "DAILY"), [T("Her gün gir, ödülünü al, seri yap.", "Log in daily for rewards and streaks."), T("7. günde elmas ve yoldaş kazanırsın.", "Day 7 gives a gem and a pet.")]],
+		["wheel", T("ŞANS ÇARKI", "LUCKY WHEEL"), [T("Her gün bedava çevir, ödül kazan.", "Spin for free every day."), T("Reklam izleyerek ekstra hak kazanırsın.", "Watch an ad for an extra spin.")]],
+		["pets", T("YOLDAŞLAR", "PETS"), [T("Ekmek, Yumurta, Peynir: sana bonus verir.", "Bread, Egg, Cheese: they give you bonuses."), T("Koşuya birini seçip çıkarsın.", "Pick one to take along on a run.")]],
+		["tasks", T("HAFTALIK GÖREVLER", "WEEKLY TASKS"), [T("Tamamla, elmas ve yoldaş kazan.", "Complete them for gems and a pet."), T("Görevler her hafta yenilenir.", "They refresh every week.")]]]
+	for i in 4:
+		var p: Array = S.SIDE[i]
+		L.append({"k": "side" + str(i), "u": sd[i][0], "r": Rect2(p[0] - 36, p[1] - 36, 72, 84), "t": sd[i][1], "b": sd[i][2]})
+	var nv := [
+		[0, "lb", T("SKOR TABLOSU", "LEADERBOARD"), [T("Dünya ve haftalık sıralama.", "World and weekly rankings."), T("Kendi rekorunu burada görürsün.", "See how you rank.")]],
+		[1, "", T("KOSTÜM", "LOOKS"), [T("Her meyvenin kendi kostümleri var.", "Every fruit has its own costumes."), T("Kostümleri elmasla açarsın.", "Unlock them with gems.")]],
+		[2, "badges", T("ROZETLER", "BADGES"), [T("Başarıları topla, XP ve altın kazan.", "Collect badges for XP and coins."), T("Her rozetin bir hedefi var.", "Every badge has a goal.")]],
+		[3, "", T("MARKET", "SHOP"), [T("Yeni meyveler, kalkan ve mıknatıs.", "New fruits, shields and magnets."), T("Premium ve elmas paketleri de burada.", "Premium and gem packs are here too.")]],
+		[4, "goals", T("HEDEFLER", "GOALS"), [T("Günlük ve uzun vadeli görevler.", "Daily and long-term goals."), T("Tamamlayınca ödül verir.", "They pay out rewards.")]],
+		[5, "", T("AYARLAR", "SETTINGS"), [T("Dil, ses, müzik, titreşim, grafik.", "Language, sound, music, vibration, graphics."), T("Öğreticiyi buradan tekrar açabilirsin.", "You can replay this tutorial here.")]]]
+	for it in nv:
+		var x: float = 14.0 + 452.0 * (it[0] + 0.5) / 6.0
+		L.append({"k": "nav" + str(it[0]), "u": it[1], "r": Rect2(x - 36, 678, 72, 92), "t": it[2], "b": it[3]})
+	return L
+
 func tour_start() -> void:
+	intro_mode = false
 	m.st = "tour"
 	tour_i = 0
 	_build_tour()
 	if m.args.has("tour_i"):
-		tour_i = int(m.args["tour_i"])
+		tour_i = clampi(int(m.args["tour_i"]), 0, tour_steps.size() - 1)
 
 func _build_tour() -> void:
-	var s: Screens = m.scr
 	tour_steps = []
-	var lock2 := T("  (2 koşudan sonra açılır)", "  (unlocks after 2 runs)")
-	var lock1 := T("  (1 koşudan sonra açılır)", "  (unlocks after 1 run)")
-	var tr: int = m.P.ts.tr
-	tour_steps.append({"r": Rect2(110, 554, 260, 88), "t": T("OYNA", "PLAY"), "b": [T("Koşuya buradan başlarsın.", "Start a run from here."), T("Önce meyveni seçersin.", "You pick your fruit first.")]})
-	tour_steps.append({"r": Rect2(8, 8, 250, 40), "t": T("ALTIN VE ELMAS", "COINS & GEMS"), "b": [T("Altınla marketten güçlendirme alırsın.", "Spend coins on power-ups in the shop."), T("Elmasla kostüm açarsın.", "Gems unlock costumes.")]})
-	tour_steps.append({"r": Rect2(260, 8, 212, 40), "t": T("SEVİYE ÇUBUĞU", "LEVEL BAR"), "b": [T("Oynadıkça XP kazanıp seviye atlarsın.", "Earn XP as you play and level up."), T("Dokununca profilin açılır.", "Tap it to open your profile.")]})
-	var side := [
-		[T("GÜNLÜK", "DAILY"), [T("Her gün gir, ödülünü al, seri yap.", "Log in daily for rewards and streaks."), T("Çark, yoldaşlar ve görevler de burada.", "The wheel, pets and tasks live here too.")], 2],
-		[T("ŞANS ÇARKI", "LUCKY WHEEL"), [T("Her gün bedava çevir, ödül kazan.", "Spin for free every day."), T("Reklam izleyerek ekstra hak kazanırsın.", "Watch an ad for an extra spin.")], 2]]
-	for i in side.size():
-		var p: Array = Screens.SIDE[i]
-		tour_steps.append({"r": Rect2(p[0] - 36, p[1] - 36, 72, 84), "t": side[i][0] + ("" if (i == 0 or tr >= 2) else lock2), "b": side[i][1]})
-	var nav := [
-		[0, T("SKOR", "SCORES"), [T("Dünya ve haftalık skor tablosu.", "World and weekly leaderboards."), T("Kendi rekorunu burada görürsün.", "See how you rank.")], 1],
-		[1, T("KOSTÜM", "LOOKS"), [T("Her meyvenin kendi kostümleri var.", "Every fruit has its own costumes."), T("Kostümleri elmasla açarsın.", "Unlock them with gems.")], 0],
-		[2, T("ROZET", "BADGES"), [T("Başarıları topla, XP ve altın kazan.", "Collect badges for XP and coins."), ""], 2],
-		[3, T("MARKET", "SHOP"), [T("Yeni meyveler, kalkan ve mıknatıs.", "New fruits, shields and magnets."), T("Premium ve elmas paketleri de burada.", "Premium and gem packs are here too.")], 0],
-		[4, T("HEDEF", "GOALS"), [T("Günlük ve haftalık görevler.", "Daily and weekly goals."), T("Tamamlayınca ödül verir.", "They pay out rewards.")], 2],
-		[5, T("AYARLAR", "SETTINGS"), [T("Dil, ses, titreşim ve grafik kalitesi.", "Language, sound, vibration, graphics."), T("Öğreticiyi buradan tekrar açabilirsin.", "You can replay this tutorial here.")], 0]]
-	for it in nav:
-		var x: float = 14.0 + 452.0 * (it[0] + 0.5) / 6.0
-		var lk: String = ""
-		if it[3] == 1 and tr < 1:
-			lk = lock1
-		elif it[3] == 2 and tr < 2:
-			lk = lock2
-		tour_steps.append({"r": Rect2(x - 36, 678, 72, 92), "t": it[1] + lk, "b": it[2]})
+	var any_locked := false
+	for st in _catalog():
+		var u: String = st.u
+		if intro_mode:
+			if u != "" and intro_keys.has(u):
+				st["t"] = T("YENİ AÇILDI: ", "NEW: ") + st.t
+				tour_steps.append(st)
+		elif u == "" or m.P.unlocked(u):
+			tour_steps.append(st)
+		else:
+			any_locked = true
+	if any_locked and not intro_mode:
+		tour_steps.append({"k": "locks", "u": "", "r": Rect2(14, 676, 452, 100), "t": T("KİLİTLİ DÜĞMELER", "LOCKED BUTTONS"), "b": [T("Üstünde kilit olan düğmeler seviye atlayınca açılır.", "Buttons with a lock open as you level up."), T("Kilidin altında hangi seviyede açılacağı yazar.", "The level needed is written below each lock.")]})
+
+# yeni acilan ozellik var mi (bir kez anlatilir)
+func pending_unlocks() -> Array:
+	var out: Array = []
+	for k in Data.UNL.keys():
+		if m.P.unlocked(k) and not m.P.useen.has(k):
+			out.append(k)
+	return out
+
+func mark_seen_all() -> void:
+	for k in Data.UNL.keys():
+		if m.P.unlocked(k) and not m.P.useen.has(k):
+			m.P.useen.append(k)
+
+func intro_start(keys: Array) -> void:
+	intro_mode = true
+	intro_keys = keys
+	m.st = "tour"
+	tour_i = 0
+	_build_tour()
+	for k in keys:
+		m.P.useen.append(k)
+	m.P.save()
+	if tour_steps.is_empty():
+		intro_mode = false
+		m.st = "menu"
 
 func tour_draw(c: CanvasItem) -> void:
 	var s: Screens = m.scr
 	s.btns = []
-	s.tour_all = true
 	s.draw(c)
-	s.tour_all = false
 	s.btns = []
 	var st: Dictionary = tour_steps[tour_i]
 	var r: Rect2 = st.r
@@ -251,24 +291,24 @@ func tour_draw(c: CanvasItem) -> void:
 	Gfx.rect(c, r.end.x, r.position.y, Gfx.W - r.end.x, r.size.y, dim)
 	var pul := 3.0 + sin(m.t * 6.0) * 2.0
 	Gfx.rrect_line(c, r.position.x - pul, r.position.y - pul, r.size.x + pul * 2, r.size.y + pul * 2, 18, Gfx.C("#ffd54f"), 4.0)
-	# balon
 	var by := 290.0 if r.position.y > 400.0 else 440.0
 	var brown := Gfx.C("#3e2723")
 	Gfx.rrect(c, 30, by, 420, 150, 20, brown)
 	Gfx.rrect(c, 34, by + 4, 412, 142, 17, Gfx.C("#fffdf5"))
 	var tx := r.position.x + r.size.x / 2.0
-	var tip := by + 150.0 if r.position.y < 400.0 else by
 	if r.position.y > 400.0:
-		Gfx.poly(c, [[clampf(tx, 70, 410) - 18, by + 2], [clampf(tx, 70, 410), by + 34], [clampf(tx, 70, 410) + 18, by + 2]], Gfx.C("#fffdf5"))
+		var px := clampf(tx, 70, 410)
+		Gfx.poly(c, [[px - 18, by + 2], [px, by + 34], [px + 18, by + 2]], Gfx.C("#fffdf5"))
 	var lines := [st.t, st.b[0], st.b[1]]
-	Gfx.text(c, lines[0], CX, by + 34, 24 if lines[0].length() < 22 else 18, Gfx.C("#e65100"), "center", false)
+	Gfx.text(c, lines[0], CX, by + 34, 24 if lines[0].length() < 22 else 17, Gfx.C("#e65100"), "center", false)
 	Gfx.text(c, lines[1], CX, by + 76, 17, brown, "center", false)
 	Gfx.text(c, lines[2], CX, by + 102, 17, brown, "center", false)
 	for i in tour_steps.size():
 		Gfx.circle(c, CX - (tour_steps.size() - 1) * 5.0 + i * 10.0, by + 130, 3.0, Gfx.C("#43a047") if i == tour_i else Color(0, 0, 0, 0.2))
 	var last := tour_i == tour_steps.size() - 1
-	s.btn(c, "tour_next", 300, by + 160, 150, 48, T("BİTİR", "DONE") if last else T("İLERİ", "NEXT"), Gfx.C("#43a047"), 22)
-	if not last:
+	var nxt := T("ANLADIM", "GOT IT") if (last and intro_mode) else (T("ÖĞRETİCİYE GEÇ", "TRY IT") if last else T("İLERİ", "NEXT"))
+	s.btn(c, "tour_next", 250 if last and not intro_mode else 300, by + 160, 200 if last and not intro_mode else 150, 48, nxt, Gfx.C("#43a047"), 20 if last and not intro_mode else 22)
+	if not last and not intro_mode:
 		s.btn(c, "tour_skip", 30, by + 160, 130, 48, T("ATLA", "SKIP"), Gfx.C("#7e57c2"), 18)
 
 func tour_tap(p: Vector2) -> void:
@@ -284,10 +324,13 @@ func _tour_do(id: String) -> void:
 		_tour_end()
 
 func _tour_end() -> void:
-	m.P.obd = 1
+	if intro_mode:
+		intro_mode = false
+		m.st = "menu"
+		return
+	mark_seen_all()
 	m.P.save()
-	m.new_game_state()
-	m.st = "menu"
+	tut_start()
 
 func _tutbot(s: int, t: Dictionary) -> void:
 	var k := int(m.t * 4.0)

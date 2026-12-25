@@ -38,6 +38,7 @@ var ecl: Array = []
 var fd := {"d": -1, "n": 0}
 var wb := {"w": -1, "s": 0}
 var gp := 0
+var useen: Array = []
 var whx := 0
 var sown: Array = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var seq: Array = [0, 0, 0, 0, 0, 0, 0, 0]
@@ -66,7 +67,7 @@ func toast(a: String, b: String, col: String = "#1b5e20") -> void:
 func save() -> void:
 	var d := {"bank": bank, "gems": gems, "best": best, "sel": sel, "have": have, "xp": xp, "bg": bg, "gd": gd, "ts": ts, "IV": IV, "UP": UP,
 		"streak": streak, "dl": dl, "wheel_day": wheel_day, "pet_o": pet_o, "pet_s": pet_s, "wk": wk, "bsf": bsf, "ms": ms, "top": top,
-		"sown": sown, "seq": seq, "evo": evo, "evw": evw, "ev_id": ev_id, "pname": pname, "lang_pref": lang_pref, "vol_sfx": vol_sfx, "vib": vib, "mus": mus, "gq": gq, "uid": uid, "ep": ent_premium, "en": ent_noads, "ecl": ecl, "fd": fd, "wb": wb, "gp": gp, "whx": whx, "obd": obd}
+		"sown": sown, "seq": seq, "evo": evo, "evw": evw, "ev_id": ev_id, "pname": pname, "lang_pref": lang_pref, "vol_sfx": vol_sfx, "vib": vib, "mus": mus, "gq": gq, "uid": uid, "ep": ent_premium, "en": ent_noads, "ecl": ecl, "fd": fd, "wb": wb, "gp": gp, "whx": whx, "obd": obd, "useen": useen}
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -84,7 +85,7 @@ func load_data() -> void:
 			ms = d.get("ms", []); top = d.get("top", []); pname = str(d.get("pname", "Player"))
 			sown = d.get("sown", sown); seq = d.get("seq", seq); evo = int(d.get("evo", 0)); evw = int(d.get("evw", 0)); ev_id = str(d.get("ev_id", ""))
 			lang_pref = str(d.get("lang_pref", "")); vol_sfx = float(d.get("vol_sfx", 1.0)); vib = bool(d.get("vib", true)); mus = bool(d.get("mus", true)); gq = int(d.get("gq", 1))
-			uid = str(d.get("uid", "")); ent_premium = bool(d.get("ep", false)); ent_noads = bool(d.get("en", false)); ecl = d.get("ecl", []); fd = d.get("fd", fd); wb = d.get("wb", wb); gp = int(d.get("gp", 0)); whx = int(d.get("whx", 0)); obd = int(d.get("obd", 0))
+			uid = str(d.get("uid", "")); ent_premium = bool(d.get("ep", false)); ent_noads = bool(d.get("en", false)); ecl = d.get("ecl", []); fd = d.get("fd", fd); wb = d.get("wb", wb); gp = int(d.get("gp", 0)); whx = int(d.get("whx", 0)); obd = int(d.get("obd", 0)); useen = d.get("useen", [])
 	ecl = _ints(ecl); fd = _ints(fd); wb = _ints(wb)
 	if uid == "":
 		uid = "u" + str(randi() % 100000000).pad_zeros(8) + str(Time.get_ticks_usec() % 100000)
@@ -125,6 +126,12 @@ func reset_all() -> void:
 	save()
 
 # ---------------- seviye / XP ----------------
+func ulv() -> int:
+	return lv_of(xp) + 1
+
+func unlocked(key: String) -> bool:
+	return ulv() >= int(Data.UNL.get(key, 1))
+
 func lv_of(x: int) -> int:
 	var l := 0
 	while l < 9 and x >= Data.LX[l + 1]:
@@ -383,10 +390,10 @@ func ev_now() -> Dictionary:
 		return {}
 	var dt := Time.get_date_dict_from_system()
 	var md: int = int(dt.month) * 100 + int(dt.day)
-	if not (ev_force or md >= 1220 or md <= 104):
+	if not (ev_force or md >= 1220 or md <= 120):
 		return {}
 	var yr: int = int(dt.year) + (1 if md >= 1220 else 0)
-	var end := Time.get_unix_time_from_datetime_dict({"year": yr, "month": 1, "day": 4, "hour": 23, "minute": 59, "second": 59})
+	var end := Time.get_unix_time_from_datetime_dict({"year": yr, "month": 1, "day": 20, "hour": 23, "minute": 59, "second": 59})
 	var left := int(ceil((float(end) - Time.get_unix_time_from_system()) / 86400.0))
 	return {"id": "ny" + str(yr), "yr": yr, "left": maxi(left, 1)}
 

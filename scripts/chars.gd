@@ -278,6 +278,7 @@ static func fruit(c: CanvasItem, k: int, x: float, y: float, sz: float, run: flo
 
 # ---------------- SEF ----------------
 static func chef(c: CanvasItem, x: float, y: float, u: float, t: float, mo: float, zc: int = 0) -> void:
+	var OL := Gfx.OL
 	var sw := sin(t * 8.0) * 0.35
 	var wob := sin(t * 4.5) * 0.04
 	var sq := sin(t * 9.0) * 0.012
@@ -290,65 +291,105 @@ static func chef(c: CanvasItem, x: float, y: float, u: float, t: float, mo: floa
 		var hy := -0.8 * u
 		var ex: float = hx + sin(p * 0.5) * 0.78 * u
 		var ey: float = hy + cos(p * 0.5) * 0.78 * u
-		Gfx.line(c, hx, hy, ex, ey, Gfx.C("#37474f"), 0.4 * u)
-		Gfx.ellipse(c, ex + q * 0.04 * u, ey, 0.3 * u, 0.13 * u, Gfx.C("#4e342e"))
-	# govde
-	Gfx.rrect(c, -0.82 * u, -2.12 * u, 1.64 * u, 1.44 * u, 0.12 * u, Gfx.C("#90a4ae"))
-	Gfx.hgrad3(c, -0.8 * u, -2.1 * u, 1.6 * u, 1.4 * u, Gfx.C("#b0bec5"), Color.WHITE, Gfx.C("#cfd8dc"))
-	Gfx.poly(c, [[-0.32 * u, -2.1 * u], [0.32 * u, -2.1 * u], [0.0, -1.62 * u]], Gfx.C("#d32f2f"))
+		Gfx.line(c, hx, hy, ex, ey, OL, 0.52 * u)
+		Gfx.line(c, hx, hy, ex, ey, Gfx.C("#3b4a54"), 0.4 * u)
+		Gfx.line(c, hx - 0.07 * u, hy, ex - 0.07 * u, ey, Color(1, 1, 1, 0.14), 0.1 * u)
+		Gfx.ellipse(c, ex + q * 0.05 * u, ey + 0.02 * u, 0.36 * u, 0.18 * u, OL)
+		Gfx.ellipse(c, ex + q * 0.05 * u, ey, 0.32 * u, 0.14 * u, Gfx.C("#5d4037"))
+		Gfx.ellipse(c, ex + q * 0.05 * u - 0.06 * u, ey - 0.04 * u, 0.15 * u, 0.04 * u, Color(1, 1, 1, 0.4))
+	# govde (ceket)
+	Gfx.rrect(c, -0.87 * u, -2.17 * u, 1.74 * u, 1.54 * u, 0.2 * u, OL)
+	Gfx.hgrad_r(c, -0.82 * u, -2.12 * u, 1.64 * u, 1.44 * u, 0.17 * u, Gfx.C("#b4c0c8"), Color.WHITE, Gfx.C("#c3ced5"))
+	Gfx.line(c, 0.0, -1.9 * u, 0.0, -0.75 * u, Gfx.C("#9aa8b1"), 0.04 * u)
 	for i in 3:
-		Gfx.circle(c, 0.0, (-1.45 + i * 0.22) * u, 0.05 * u, Gfx.C("#90a4ae"))
+		for q in [-1, 1]:
+			Gfx.sphere(c, q * 0.2 * u, (-1.62 + i * 0.3) * u, 0.07 * u, Gfx.C("#8a98a2"), Color.WHITE, 3)
+	# onluk lekeleri
+	Gfx.ellipse(c, -0.4 * u, -1.0 * u, 0.15 * u, 0.1 * u, Color(0.85, 0.2, 0.15, 0.75))
+	Gfx.circle(c, 0.45 * u, -1.25 * u, 0.07 * u, Color(0.95, 0.7, 0.1, 0.8))
+	# boyun bagi
+	Gfx.poly(c, [[-0.38 * u, -2.12 * u], [0.38 * u, -2.12 * u], [0.1 * u, -1.6 * u], [0.0, -1.5 * u], [-0.1 * u, -1.6 * u]], OL)
+	Gfx.poly(c, [[-0.32 * u, -2.1 * u], [0.32 * u, -2.1 * u], [0.06 * u, -1.65 * u], [-0.06 * u, -1.65 * u]], Gfx.C("#d32f2f"))
+	Gfx.poly(c, [[-0.32 * u, -2.1 * u], [-0.1 * u, -2.1 * u], [-0.04 * u, -1.7 * u]], Color(1, 0.6, 0.6, 0.45))
 	# kollar + kasik
+	var sh_r := Vector2(0.78 * u, -1.95 * u)
+	var sh_l := Vector2(-0.78 * u, -1.95 * u)
 	var hr := Vector2((1.2 + sw * 0.3) * u, (-2.3 + sw * 0.6) * u)
 	var hl := Vector2((-1.15 - sw * 0.3) * u, (-1.5 - sw * 0.5) * u)
-	Gfx.line(c, 0.75 * u, -1.9 * u, hr.x, hr.y, Color.WHITE, 0.3 * u)
-	Gfx.line(c, -0.75 * u, -1.9 * u, hl.x, hl.y, Color.WHITE, 0.3 * u)
 	var ang := -0.5 + sw
 	var dir := Vector2(sin(-ang), -cos(-ang))
-	Gfx.line(c, hr.x, hr.y, hr.x + dir.x * 0.9 * u, hr.y + dir.y * 0.9 * u, Gfx.C("#a1673a"), 0.12 * u)
+	Gfx.line(c, hr.x, hr.y, hr.x + dir.x * 0.95 * u, hr.y + dir.y * 0.95 * u, OL, 0.2 * u)
+	Gfx.line(c, hr.x, hr.y, hr.x + dir.x * 0.95 * u, hr.y + dir.y * 0.95 * u, Gfx.C("#a1673a"), 0.12 * u)
 	var bw := hr + dir * 1.1 * u
+	Gfx.ellipse(c, bw.x, bw.y, 0.34 * u, 0.44 * u, OL, ang)
 	Gfx.ellipse(c, bw.x, bw.y, 0.3 * u, 0.4 * u, Gfx.C("#a1673a"), ang)
-	Gfx.ellipse(c, bw.x, bw.y, 0.22 * u, 0.3 * u, Gfx.C("#c58c4f"), ang)
-	Gfx.circle(c, hr.x, hr.y, 0.17 * u, Color.WHITE)
-	Gfx.circle(c, hl.x, hl.y, 0.17 * u, Color.WHITE)
+	Gfx.ellipse(c, bw.x, bw.y, 0.22 * u, 0.3 * u, Gfx.C("#d09a5a"), ang)
+	Gfx.ellipse(c, bw.x - 0.06 * u, bw.y - 0.1 * u, 0.08 * u, 0.12 * u, Color(1, 1, 1, 0.35), ang)
+	for pr in [[sh_r, hr], [sh_l, hl]]:
+		var a0: Vector2 = pr[0]
+		var a1: Vector2 = pr[1]
+		Gfx.line(c, a0.x, a0.y, a1.x, a1.y, OL, 0.4 * u)
+		Gfx.line(c, a0.x, a0.y, a1.x, a1.y, Color.WHITE, 0.3 * u)
+		Gfx.line(c, a0.x, a0.y - 0.06 * u, a1.x, a1.y - 0.06 * u, Color(0.7, 0.78, 0.84, 0.5), 0.08 * u)
+		Gfx.sphere(c, a1.x, a1.y, 0.2 * u, Gfx.C("#d99a68"), Gfx.C("#ffe0bd"), 4)
+		Gfx.ellipse_line(c, a1.x, a1.y, 0.2 * u, 0.2 * u, OL, 0.03 * u)
 	# buhar
 	for q in [-1, 1]:
 		for i in 2:
 			var ph := fmod(t * 1.6 + i * 0.5 + (0.25 if q > 0 else 0.0), 1.0)
 			Gfx.circle(c, q * (0.62 + ph * 0.25) * u, (-2.7 - ph * 0.8) * u, (0.1 + ph * 0.12) * u, Color(1, 1, 1, 0.7 * (1.0 - ph)))
-	# kafa
-	Gfx.circle(c, 0, -2.5 * u, 0.6 * u, Gfx.C("#c98a5a"))
-	Gfx.circle(c, 0, -2.5 * u, 0.58 * u, Gfx.C("#e8a672"))
-	Gfx.circle(c, -0.18 * u, -2.7 * u, 0.3 * u, Gfx.C("#ffe0bd", 0.75))
+	# kulaklar
 	for q in [-1, 1]:
-		Gfx.ellipse(c, q * 0.4 * u, -2.3 * u, 0.13 * u, 0.09 * u, Color(1, 0.4, 0.4, 0.35))
+		Gfx.sphere(c, q * 0.58 * u, -2.48 * u, 0.15 * u, Gfx.C("#c98a5a"), Gfx.C("#f0b88a"), 3)
+	# kafa
+	Gfx.circle(c, 0, -2.5 * u, 0.64 * u, OL)
+	Gfx.sphere(c, -0.05 * u, -2.52 * u, 0.6 * u, Gfx.C("#d9935f"), Gfx.C("#ffd9b0"), 8)
+	for q in [-1, 1]:
+		Gfx.ellipse(c, q * 0.42 * u, -2.3 * u, 0.14 * u, 0.09 * u, Color(1, 0.35, 0.35, 0.4))
+	# burun
+	Gfx.sphere(c, 0.0, -2.3 * u, 0.15 * u, Gfx.C("#d9806a"), Gfx.C("#ffb59a"), 4)
 	# sapka
-	Gfx.rrect(c, -0.5 * u, -3.6 * u, 1.0 * u, 0.7 * u, 0.12 * u, Color.WHITE)
-	for a in [-0.4, 0.0, 0.4]:
-		Gfx.circle(c, a * u, -3.65 * u, 0.3 * u, Color.WHITE)
-	Gfx.line(c, -0.5 * u, -3.0 * u, 0.5 * u, -3.0 * u, Gfx.C("#cfd8dc"), 0.05 * u)
+	Gfx.rrect(c, -0.55 * u, -3.62 * u, 1.1 * u, 0.74 * u, 0.14 * u, OL)
+	Gfx.hgrad_r(c, -0.52 * u, -3.6 * u, 1.04 * u, 0.7 * u, 0.12 * u, Gfx.C("#d9e1e6"), Color.WHITE, Gfx.C("#dde5ea"))
+	for a in [[-0.42, 0.0], [0.0, -0.1], [0.42, 0.0]]:
+		Gfx.circle(c, a[0] * u, (-3.7 + a[1]) * u, 0.34 * u, OL)
+	for a in [[-0.42, 0.0], [0.0, -0.1], [0.42, 0.0]]:
+		Gfx.sphere(c, a[0] * u, (-3.7 + a[1]) * u, 0.31 * u, Gfx.C("#d3dce2"), Color.WHITE, 5)
+	Gfx.rect(c, -0.5 * u, -3.1 * u, 1.0 * u, 0.1 * u, Gfx.C("#b6c3cb"))
+	for k in [-0.3, 0.0, 0.3]:
+		Gfx.line(c, k * u, -3.55 * u, k * u, -3.15 * u, Color(0.6, 0.7, 0.76, 0.4), 0.03 * u)
 	if zc == 1:
-		Gfx.rect(c, -0.5 * u, -3.0 * u, 1.0 * u, 0.08 * u, Gfx.C("#4fc3f7"))
+		Gfx.rect(c, -0.5 * u, -3.0 * u, 1.0 * u, 0.1 * u, Gfx.C("#4fc3f7"))
 	elif zc == 3:
 		var fl := sin(t * 12.0) * 0.06
-		Gfx.poly(c, [[-0.22 * u, -3.9 * u], [0.0, (-4.6 + fl) * u], [0.22 * u, -3.9 * u]], Gfx.C("#ff7043"))
-	# gozler ve kaslar
+		Gfx.poly(c, [[-0.26 * u, -3.95 * u], [0.0, (-4.7 + fl) * u], [0.26 * u, -3.95 * u]], Gfx.C("#ff7043"))
+		Gfx.poly(c, [[-0.13 * u, -3.95 * u], [0.0, (-4.4 + fl) * u], [0.13 * u, -3.95 * u]], Gfx.C("#ffe082"))
+	# gozler
 	for s in [-1, 1]:
-		Gfx.circle(c, s * 0.24 * u, -2.55 * u, 0.14 * u, Color.WHITE)
-		Gfx.circle(c, s * 0.24 * u, -2.53 * u, 0.07 * u, Gfx.C("#b71c1c"))
-		Gfx.line(c, s * 0.4 * u, -2.85 * u, s * 0.1 * u, -2.72 * u, Gfx.C("#212121"), 0.07 * u)
+		Gfx.ellipse(c, s * 0.24 * u, -2.56 * u, 0.17 * u, 0.15 * u, OL)
+		Gfx.ellipse(c, s * 0.24 * u, -2.56 * u, 0.15 * u, 0.13 * u, Color.WHITE)
+		Gfx.circle(c, s * 0.22 * u, -2.54 * u, 0.085 * u, Gfx.C("#b71c1c"))
+		Gfx.circle(c, s * 0.22 * u, -2.54 * u, 0.04 * u, Color.BLACK)
+		Gfx.circle(c, s * 0.2 * u, -2.58 * u, 0.025 * u, Color.WHITE)
+		Gfx.line(c, s * 0.46 * u, -2.9 * u, s * 0.08 * u, -2.74 * u, Gfx.C("#1a1a1a"), 0.1 * u)
 	# damar + ter
 	var vp := 0.75 + 0.25 * sin(t * 10.0)
-	var vx := 0.38 * u
-	var vy := -3.02 * u
+	var vx := 0.4 * u
+	var vy := -3.0 * u
 	var vr := 0.1 * u * vp
 	Gfx.line(c, vx - vr, vy - vr, vx + vr, vy + vr, Gfx.C("#e53935"), 0.07 * u)
 	Gfx.line(c, vx + vr, vy - vr, vx - vr, vy + vr, Gfx.C("#e53935"), 0.07 * u)
 	var sp := fmod(t * 1.3, 1.0)
-	Gfx.ellipse(c, -0.62 * u, (-2.8 + sp * 0.9) * u, 0.07 * u, 0.12 * u, Color(0.47, 0.78, 1.0, 1.0 - sp))
+	Gfx.ellipse(c, -0.66 * u, (-2.8 + sp * 0.9) * u, 0.07 * u, 0.12 * u, Color(0.47, 0.78, 1.0, 1.0 - sp))
 	# agiz + biyik
 	if mo > 0.0:
-		Gfx.ellipse(c, 0, -2.12 * u, 0.22 * u, (0.04 + 0.16 * mo) * u, Gfx.C("#7f0000"))
-	Gfx.ellipse(c, -0.2 * u, -2.25 * u, 0.22 * u, 0.09 * u, Gfx.C("#212121"), 0.2)
-	Gfx.ellipse(c, 0.2 * u, -2.25 * u, 0.22 * u, 0.09 * u, Gfx.C("#212121"), -0.2)
+		Gfx.ellipse(c, 0, -2.08 * u, 0.24 * u, (0.05 + 0.17 * mo) * u, OL)
+		Gfx.ellipse(c, 0, -2.08 * u, 0.22 * u, (0.04 + 0.15 * mo) * u, Gfx.C("#7f0000"))
+		if mo > 0.4:
+			Gfx.ellipse(c, 0, -2.0 * u + 0.1 * u * mo, 0.12 * u, 0.06 * u, Gfx.C("#e57373"))
+			Gfx.rect(c, -0.12 * u, -2.2 * u, 0.24 * u, 0.06 * u, Color.WHITE)
+	for q in [-1, 1]:
+		Gfx.ellipse(c, q * 0.21 * u, -2.2 * u, 0.26 * u, 0.1 * u, OL, q * -0.25)
+		Gfx.ellipse(c, q * 0.21 * u, -2.2 * u, 0.24 * u, 0.08 * u, Gfx.C("#2b2b2b"), q * -0.25)
+		Gfx.ellipse(c, q * 0.43 * u, -2.12 * u, 0.1 * u, 0.06 * u, Gfx.C("#2b2b2b"), q * -0.9)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

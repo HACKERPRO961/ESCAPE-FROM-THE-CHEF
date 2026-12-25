@@ -22,7 +22,7 @@ Yerelde denemek: `cd build/web && python3 -m http.server 8000` → http://localh
 5. Gerçek reklam/satın alma için `SERVICES.md`'deki eklentileri kur ve `scripts/config.gd` içindeki test kimliklerini kendi AdMob kimliklerinle değiştir.
 
 ## Test argümanları (masaüstü)
-`godot --path . -- --state=play --bot --god` (bot oynar, ölmez), `--lang=en`, `--evt` (Yılbaşı etkinliği), `--fakeads`, `--fakeiap`.
+`godot --path . -- --state=play --bot --god` (bot oynar, ölmez), `--lang=en`, `--evt` (
 
 ## İlk açılış akışı (yeni)
 1. **Karşılama:** Domates seni karşılar, adını sorar.
@@ -35,3 +35,11 @@ Ayarlar → "ÖĞRETİCİYİ TEKRAR AÇ" ile istediğin zaman tekrar izlenir. Te
 - **Duraklat:** Koşuda üstteki ⏸ düğmesi, P/Esc tuşu, Android geri tuşu; uygulama arka plana gidince otomatik duraklar.
 - **Titreşim:** Çarpma ve yakalanmada (Ayarlar → Titreşim).
 - **Otomatik grafik:** Yavaş telefonda kalite kendiliğinden düşer.
+
+## Yeni (v0.6): kilit sistemi, akış, sabit hız
+- İlk açılış sırası: karşılama → ana menü turu (yalnızca açık düğmeler) → oynanabilir öğretici → menü.
+- Kilitli düğmeler kilit simgesi + "Sv N" ile görünür (Veri: `Data.UNL`); seviye atlayınca bir kez "YENİ AÇILDI" tanıtımı çıkar.
+- Kilitli menülere hub sekmelerinden de girilemez.
+- Hız: başlangıç 17, üst sınır 40 (daha heyecanlı). Oyun hızı gerçek zamanlıdır (sabit alt adımlar): grafik ayarı / düşük FPS oyunu yavaşlatmaz, hile olmaz.
+- Engel çizimleri yeniden tasarlandı (kontur, gölge, ışık, detay).
+- Yılbaşı etkinliği 20 Aralık – 20 Ocak arası açık (profile.gd ev_now).
