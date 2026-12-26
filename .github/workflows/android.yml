@@ -99,7 +99,7 @@ jobs:
         run: |
           keytool -genkey -v -keystore $RUNNER_TEMP/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/debug.keystore GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          sed -i 's#^gradle_build/export_format=.*#gradle_build/export_format=0#; s#^export_path="build/android/.*aab"#export_path="build/android/escape-from-the-chef.apk"#' export_presets.cfg
+          sed -i 's#^gradle_build/export_format=.*#gradle_build/export_format=0#; s#^architectures/x86_64=.*#architectures/x86_64=true#; s#^export_path="build/android/.*aab"#export_path="build/android/escape-from-the-chef.apk"#' export_presets.cfg
           ./godot --headless --import || true
           mkdir -p build/android && ./godot --headless --export-debug Android build/android/escape-from-the-chef.apk
       - name: AAB (Play Store) — yükleme anahtarıyla
@@ -112,6 +112,30 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/upload.keystore GODOT_ANDROID_KEYSTORE_RELEASE_USER="${{ secrets.KEY_ALIAS }}" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}"
           ./godot --headless --import || true
           mkdir -p build/android && ./godot --headless --export-release Android build/android/escape-from-the-chef.aab
+      - name: KVM etkinleştir (emülatör için)
+        if: inputs.kind == 'apk'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emülatörde açılış testi + logcat (çökme teşhisi)
+        if: inputs.kind == 'apk'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            mkdir -p build/android
+            adb install -r build/android/escape-from-the-chef.apk
+            adb logcat -c
+            adb shell monkey -p com.eren.escapefromthechef -c android.intent.category.LAUNCHER 1
+            sleep 40
+            adb exec-out screencap -p > build/android/emulator-screen.png || true
+            adb shell pidof com.eren.escapefromthechef > build/android/pid.txt || echo "UYGULAMA CALISMIYOR (coktu/kapandi)" > build/android/pid.txt
+            adb logcat -d > build/android/logcat-full.txt || true
+            grep -iE "godot|AndroidRuntime|FATAL|escapefromthechef|libc  |DEBUG" build/android/logcat-full.txt > build/android/logcat.txt || true
       - uses: actions/upload-artifact@v4
         with:
           name: android-${{ inputs.kind }}
