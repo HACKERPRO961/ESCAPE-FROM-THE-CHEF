@@ -228,7 +228,6 @@ static func evacc(c: CanvasItem, r: float, cy: float, m: int, t: float) -> void:
 			if on:
 				Gfx.circle(c, pp[i][0] * r, cy + pp[i][1] * r, r * 0.15, Color(Gfx.C(cl[i]), 0.28))
 			Gfx.sphere(c, pp[i][0] * r, cy + pp[i][1] * r, r * 0.075, Gfx.C(cl[i]).darkened(0.25 if on else 0.55), Gfx.C(cl[i]).lightened(0.5 if on else 0.0), 3)
-		Gfx.poly(c, [[-r * 0.5, cy - r * 1.3], [-r * 0.1, cy - r * 1.52], [r * 0.3, cy - r * 1.26], [r * 0.5, cy - r * 1.6]], Color(1, 0.85, 0.3, 0.0))
 		var star: Array = []
 		for i in 10:
 			var a := -PI / 2.0 + i * PI / 5.0
@@ -247,7 +246,7 @@ static func evacc(c: CanvasItem, r: float, cy: float, m: int, t: float) -> void:
 		var wob := sin(t * 3.0) * r * 0.05
 		var l1 := _bz(Vector2(-r * 0.72, cy - r * 0.76), Vector2(-r * 0.55, cy - r * 1.95), Vector2(r * 0.55 + wob, cy - r * 1.55))
 		var l2 := _bz(Vector2(r * 0.55 + wob, cy - r * 1.55), Vector2(r * 0.55, cy - r * 1.25), Vector2(r * 0.78, cy - r * 0.76))
-		var hat: Array = l1 + l2
+		var hat: Array = l1 + l2.slice(1)
 		Gfx.poly(c, hat, OL)
 		var inner: Array = []
 		for p in hat:

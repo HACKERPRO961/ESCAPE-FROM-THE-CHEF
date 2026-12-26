@@ -41,23 +41,29 @@ func note(s: String) -> void:
 	m.scr.note(s)
 
 func _load_adapters() -> void:
+	if plat == "android" and Guard.safe:
+		return   # onceki acilis coktu: eklentiler bu acilista yuklenmez (Ayarlar'dan tekrar denenebilir)
 	if plat == "android":
 		if (Engine.has_singleton("PoingGodotAdMob") or ResourceLoader.exists("res://addons/admob/plugin.cfg") or FileAccess.file_exists("res://addons/admob/plugin.cfg")) and FileAccess.file_exists("res://scripts/adapters/admob_adapter.adp"):
 			# eklenti siniflarina bagli oldugu icin calisma zamaninda derlenir (eklenti yokken proje hatasiz acilir)
+			Guard.begin("eklenti:admob")
 			var sc := GDScript.new()
 			sc.source_code = FileAccess.get_file_as_string("res://scripts/adapters/admob_adapter.adp")
 			if sc.reload() == OK:
 				admob = sc.new()
 				admob.setup(self)
 		if (Engine.has_singleton("GodotGooglePlayBilling") or ResourceLoader.exists("res://addons/GodotGooglePlayBilling/BillingClient.gd")) and ResourceLoader.exists("res://scripts/adapters/billing_adapter.gd"):
+			Guard.begin("eklenti:billing")
 			billing = load("res://scripts/adapters/billing_adapter.gd").new()
 			billing.setup(self)
 		if Engine.has_singleton("NotificationScheduler") or ResourceLoader.exists("res://addons/NotificationSchedulerPlugin/export_plugin.gd") or ClassDB.class_exists("NotificationScheduler"):
+			Guard.begin("eklenti:bildirim")
 			var nc := GDScript.new()
 			nc.source_code = FileAccess.get_file_as_string("res://scripts/adapters/notify_adapter.adp")
 			if nc.reload() == OK:
 				notif = nc.new()
 				notif.setup(self)
+		Guard.begin("calisiyor")
 	elif plat == "web":
 		gpx = load("res://scripts/adapters/gamepix_adapter.gd").new()
 		gpx.setup(self)

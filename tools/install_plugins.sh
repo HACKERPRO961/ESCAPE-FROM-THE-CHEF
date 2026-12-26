@@ -11,7 +11,7 @@ WORK=$(mktemp -d)
 PLUGINS=(
   "admob|addons/admob|ADMOB_PLUGIN_URL|poingstudios/godot-admob-plugin|(?i)^poing.*admob.*\\.zip$"
   "billing|addons/GodotGooglePlayBilling|BILLING_PLUGIN_URL|godot-sdk-integrations/godot-google-play-billing godotengine/godot-google-play-billing|(?i)^godot-?google-?play-?billing\\.zip$"
-  "notify|addons/NotificationSchedulerPlugin|NOTIFY_PLUGIN_URL|godot-mobile-plugins/godot-notification-scheduler cengiz-pz/godot-android-notification-scheduler-plugin|(?i)^NotificationSchedulerPlugin-Android-v5\\.[0-9]+\\.zip$"
+  "notify|addons/NotificationSchedulerPlugin|NOTIFY_PLUGIN_URL|godot-mobile-plugins/godot-notification-scheduler cengiz-pz/godot-android-notification-scheduler-plugin|(?i)^NotificationSchedulerPlugin-Android-v[0-9.]+\\.zip$"
 )
 
 list_assets() { # $1=depo $2=stable|all -> son 15 sürümün asset adresleri (yeniden eskiye)
@@ -20,8 +20,34 @@ list_assets() { # $1=depo $2=stable|all -> son 15 sürümün asset adresleri (ye
   gh api "repos/$1/releases?per_page=15" --jq ".[] | $f | .assets[].browser_download_url" 2>&1 || true
 }
 
+# AdMob: Android ikililerini "android-template-v<godot>.zip" olarak aynı sürümden indirir; bu yüzden
+# kullandığımız Godot sürümü için şablonu olan (tercihen kararlı) sürümü seç.
+pick_admob_url() {
+  local gv="${GODOT_VERSION:-4.8}"; gv="${gv%.stable}"
+  gh api "repos/poingstudios/godot-admob-plugin/releases?per_page=30" 2>/dev/null | python3 -c "
+import json,sys,re
+gv=sys.argv[1]
+try: rel=[r for r in json.load(sys.stdin) if not r['draft']]
+except Exception: rel=[]
+def ok(r):
+    names=[a['name'] for a in r['assets']]
+    has=any(re.match(r'android-template-v'+re.escape(gv)+r'(\\.\\d+)?\\.zip$',n) for n in names)
+    return has and any(re.match(r'(?i)poing.*admob.*\\.zip$',n) for n in names)
+for pre in (False,True):
+    for r in rel:
+        if r['prerelease']==pre and ok(r):
+            for a in r['assets']:
+                if re.match(r'(?i)poing.*admob.*\\.zip$',a['name']):
+                    print(a['browser_download_url']); sys.exit()
+" "$gv"
+}
+
 fetch_zip() { # $1=ad $2=url_degiskeni $3=depolar $4=regex -> $WORK/$1.zip
   local url="${!2:-}"
+  if [ -z "$url" ] && [ "$1" = admob ]; then
+    url=$(pick_admob_url || true)
+    [ -n "$url" ] && echo "  [admob] Godot ${GODOT_VERSION:-?} için uygun sürüm: $url"
+  fi
   if [ -z "$url" ]; then
     for repo in $3; do
       echo "  [$1] $repo sürümleri aranıyor"
@@ -50,6 +76,7 @@ FAIL=0
 for spec in "${PLUGINS[@]}"; do
   IFS='|' read -r name dir var repos rx _ <<<"$spec"
   # Zaten kurulu mu? (addons altında beklenen ya da benzer klasör)
+  if [ -n "${PLUGINS_ONLY:-}" ] && ! echo ",$PLUGINS_ONLY," | grep -q ",$name,"; then echo "[$name] PLUGINS_ONLY nedeniyle atlandı"; continue; fi
   if [ -d "$dir" ]; then echo "[$name] $dir zaten var, atlandı"; continue; fi
   echo "[$name] kuruluyor"
   if ! fetch_zip "$name" "$var" "$repos" "$rx"; then

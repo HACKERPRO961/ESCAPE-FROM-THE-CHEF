@@ -166,6 +166,8 @@ func T(tr: String, en: String) -> String:
 	return tr if lang == "tr" else en
 
 func _ready() -> void:
+	Guard.check()
+	Guard.begin("boot")
 	randomize()
 	for i in 8:
 		var ap := AudioStreamPlayer.new()
@@ -181,12 +183,18 @@ func _ready() -> void:
 	Profile.ev_force = OS.get_cmdline_user_args().has("--evt")
 	Profile.ev_off = OS.get_cmdline_user_args().has("--noevt")
 	P.load_data()
+	Guard.begin("ekranlar")
 	scr = Screens.new(self)
 	guide = Guide.new(self)
+	Guard.begin("muzik")
 	music = Music.new()
 	add_child(music)
 	music.set_enabled(P.mus and not muted)
+	Guard.begin("servisler")
 	S = Svc.new(self)
+	Guard.begin("oyun")
+	if Guard.crashed != "":
+		scr.note("Önceki açılış çöktü (" + Guard.crashed + "). Güvenli mod: eklentiler kapalı.")
 	apply_quality()
 	if OS.has_feature("web"):
 		lang = "en"   # GamePix: varsayilan dil Ingilizce
@@ -279,6 +287,8 @@ func set_pause(on: bool) -> void:
 	music.set_duck(on)
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		Guard.ok()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		set_pause(true)
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -715,6 +725,7 @@ func coin_row(used: Dictionary) -> void:
 
 # ------------------------------------------------------------------ guncelleme
 func _process(delta: float) -> void:
+	Guard.tick(delta)
 	if _fpslog and int(Time.get_ticks_msec() / 2000) != _fpst:
 		_fpst = int(Time.get_ticks_msec() / 2000)
 		print('[fps] ', Engine.get_frames_per_second())

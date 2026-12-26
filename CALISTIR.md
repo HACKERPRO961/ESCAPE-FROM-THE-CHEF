@@ -1,7 +1,7 @@
 # Nasıl çalıştırılır?
 
 ## A) Bilgisayarda oyna/test et (en kolay)
-1. https://godotengine.org/download adresinden **Godot 4.5.1** (standart sürüm) indir.
+1. https://godotengine.org/download adresinden **Godot 4.8.1** (standart sürüm) indir.
 2. Godot'u aç → **Import** → bu klasördeki `project.godot` → **Import & Edit**.
 3. **F5** ile oyunu çalıştır. (Kontrol: sol/sağ ok ya da kaydır, yukarı = zıpla, aşağı = kay.)
 
@@ -43,3 +43,7 @@ Ayarlar → "ÖĞRETİCİYİ TEKRAR AÇ" ile istediğin zaman tekrar izlenir. Te
 - Hız: başlangıç 17, üst sınır 40 (daha heyecanlı). Oyun hızı gerçek zamanlıdır (sabit alt adımlar): grafik ayarı / düşük FPS oyunu yavaşlatmaz, hile olmaz.
 - Engel çizimleri yeniden tasarlandı (kontur, gölge, ışık, detay).
 - Yılbaşı etkinliği 20 Aralık – 20 Ocak arası açık (profile.gd ev_now).
+
+## Çökme koruması (v1.0)
+`scripts/guard.gd`: açılış aşamalarını diske yazar. Bir aşamada çökerse sonraki açılışta güvenli mod açılır (eklentiler yüklenmez), ekranda çöken aşama yazar (Ayarlar'da da görünür). Yeni sürümde eklentiler tekrar denenir.
+Android'de eklenti teşhisi: Actions > Android > Run workflow > `only` kutusuna `admob`, `billing` veya `notify` yaz (ya da `plugins=false`).
