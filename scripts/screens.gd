@@ -966,7 +966,7 @@ func _settings(c: CanvasItem) -> void:
 		btn(c, "set_" + rows[i][2], 290, y + 7, 150, 44, rows[i][1], Gfx.C("#7e57c2"), 18)
 	btn(c, "set_tut", 90, 456, 300, 44, T("ÖĞRETİCİYİ TEKRAR AÇ", "REPLAY TUTORIAL"), Gfx.C("#00897b"), 18)
 	Gfx.text(c, T("Oyuncu kodu: ", "Player: ") + pr.pname, CX, 520, 16, Gfx.C("#cfd8dc"))
-	Gfx.text(c, "Godot 4.4 · v0.6", CX, 542, 14, Gfx.C("#90a4ae"))
+	Gfx.text(c, "v1.0.0", CX, 542, 14, Gfx.C("#90a4ae"))
 	if confirm:
 		btn(c, "reset", 90, 566, 300, 52, T("EMİN MİSİN? TEKRAR DOKUN", "SURE? TAP AGAIN"), Gfx.C("#d32f2f"), 18)
 		Gfx.text(c, T("Tüm ilerleme silinir!", "All progress will be deleted!"), CX, 634, 15, Gfx.C("#ff8a80"))

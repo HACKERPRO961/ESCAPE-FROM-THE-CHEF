@@ -1,7 +1,7 @@
 # Nasıl çalıştırılır?
 
 ## A) Bilgisayarda oyna/test et (en kolay)
-1. https://godotengine.org/download adresinden **Godot 4.4.1** (standart sürüm) indir.
+1. https://godotengine.org/download adresinden **Godot 4.5.1** (standart sürüm) indir.
 2. Godot'u aç → **Import** → bu klasördeki `project.godot` → **Import & Edit**.
 3. **F5** ile oyunu çalıştır. (Kontrol: sol/sağ ok ya da kaydır, yukarı = zıpla, aşağı = kay.)
 

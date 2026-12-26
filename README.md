@@ -1,6 +1,6 @@
-# ESCAPE FROM THE CHEF (Godot 4.4)
+# ESCAPE FROM THE CHEF (Godot 4.5)
 
-Üç şeritli meyve kaçış oyunu (Subway Surfers tarzı): meyve şeften kaçar. Godot 4.4.1, 2D, kod ile çizim (`_draw`), Android + Web (GamePix).
+Üç şeritli meyve kaçış oyunu (Subway Surfers tarzı): meyve şeften kaçar. Godot 4.5.1, 2D, kod ile çizim (`_draw`), Android + Web (GamePix).
 Paket: `com.eren.escapefromthechef` · Sürüm 1.7.0 · Min SDK 24 · Hedef SDK 35
 
 ## Hızlı başlangıç

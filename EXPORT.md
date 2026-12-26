@@ -21,4 +21,4 @@ GitHub Actions ile derlenir: `.github/workflows/android.yml` → Actions > Andro
 - İlk deneme için önce `apk` çalıştır, telefona kurup oyna; sonra eklentileri ekle.
 
 ## Grafik ayarı hakkında
-Godot 4.4 Compatibility (OpenGL) 2D MSAA'yı desteklemez; bu yüzden "Grafik" ayarı gölgelendirme katman sayısını değiştirir (Düşük/Yüksek/Ultra). Telefon ekranlarının yüksek çözünürlüğü kenarları zaten yumuşatır.
+Godot 4.5 Compatibility (OpenGL) 2D MSAA'yı desteklemez; bu yüzden "Grafik" ayarı gölgelendirme katman sayısını değiştirir (Düşük/Yüksek/Ultra). Telefon ekranlarının yüksek çözünürlüğü kenarları zaten yumuşatır.
