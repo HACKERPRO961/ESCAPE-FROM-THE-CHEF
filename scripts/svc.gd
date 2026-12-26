@@ -42,7 +42,7 @@ func note(s: String) -> void:
 
 func _load_adapters() -> void:
 	if plat == "android":
-		if Engine.has_singleton("PoingGodotAdMob") and FileAccess.file_exists("res://scripts/adapters/admob_adapter.adp"):
+		if (Engine.has_singleton("PoingGodotAdMob") or ResourceLoader.exists("res://addons/admob/plugin.cfg") or FileAccess.file_exists("res://addons/admob/plugin.cfg")) and FileAccess.file_exists("res://scripts/adapters/admob_adapter.adp"):
 			# eklenti siniflarina bagli oldugu icin calisma zamaninda derlenir (eklenti yokken proje hatasiz acilir)
 			var sc := GDScript.new()
 			sc.source_code = FileAccess.get_file_as_string("res://scripts/adapters/admob_adapter.adp")

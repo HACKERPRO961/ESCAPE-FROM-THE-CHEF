@@ -9,23 +9,28 @@ WORK=$(mktemp -d)
 
 # ad | addons klasörü | URL değişkeni | aday depolar (sırayla denenir) | asset regex
 PLUGINS=(
-  "admob|addons/admob|ADMOB_PLUGIN_URL|poingstudios/godot-admob-plugin poingstudios/godot-admob-android|(?i)admob.*\\.zip"
-  "billing|addons/GodotGooglePlayBilling|BILLING_PLUGIN_URL|godot-sdk-integrations/godot-google-play-billing godotengine/godot-google-play-billing|(?i)billing.*\\.zip|(?i)\\.zip"
+  "admob|addons/admob|ADMOB_PLUGIN_URL|poingstudios/godot-admob-plugin|(?i)admob.*\\.zip"
+  "billing|addons/GodotGooglePlayBilling|BILLING_PLUGIN_URL|godot-sdk-integrations/godot-google-play-billing godotengine/godot-google-play-billing|(?i)billing.*\\.zip"
   "notify|addons/NotificationSchedulerPlugin|NOTIFY_PLUGIN_URL|godot-mobile-plugins/godot-notification-scheduler cengiz-pz/godot-android-notification-scheduler-plugin|(?i)notif.*\\.zip"
 )
+
+list_assets() { # $1=depo -> son 10 sürümün .zip/.aar asset adresleri (yeniden eskiye)
+  gh api "repos/$1/releases?per_page=10" --jq '.[] | select(.draft==false) | .assets[].browser_download_url' 2>&1 || true
+}
 
 fetch_zip() { # $1=ad $2=url_degiskeni $3=depolar $4=regex -> $WORK/$1.zip
   local url="${!2:-}"
   if [ -z "$url" ]; then
     for repo in $3; do
-      echo "  [$1] $repo son sürüm aranıyor"
-      url=$(gh api "repos/$repo/releases/latest" --jq '.assets[].browser_download_url' 2>/dev/null \
-        | python3 -c "
+      echo "  [$1] $repo sürümleri aranıyor"
+      local all; all=$(list_assets "$repo")
+      echo "$all" | sed 's/^/      /' | head -12
+      url=$(echo "$all" | python3 -c "
 import re,sys
 rx=re.compile(sys.argv[1])
-urls=[u.strip() for u in sys.stdin if u.strip().endswith('.zip')]
-urls=[u for u in urls if not re.search(r'(?i)ios|source|iphone',u)]
-m=[u for u in urls if rx.search(u.rsplit('/',1)[-1])] or urls
+urls=[u.strip() for u in sys.stdin if u.strip().startswith('http') and u.strip().endswith('.zip')]
+urls=[u for u in urls if not re.search(r'(?i)ios|iphone|source',u.rsplit('/',1)[-1])]
+m=[u for u in urls if rx.search(u.rsplit('/',1)[-1])]
 print(m[0] if m else '')" "$4" || true)
       [ -n "$url" ] && break
     done
@@ -46,14 +51,42 @@ for spec in "${PLUGINS[@]}"; do
     FAIL=1; continue
   fi
   rm -rf "$WORK/$name" && mkdir -p "$WORK/$name" && unzip -q "$WORK/$name.zip" -d "$WORK/$name"
+  mkdir -p addons
   SRC=$(find "$WORK/$name" -maxdepth 3 -type d -name addons | head -1)
-  if [ -z "$SRC" ]; then
-    echo "::error::[$name] zip içinde 'addons' klasörü yok"; ls -R "$WORK/$name" | head -30; FAIL=1; continue
+  if [ -n "$SRC" ]; then
+    cp -r "$SRC"/. addons/
+  else
+    # zip kökünde doğrudan eklenti klasörleri var (içinde plugin.cfg): addons/ altına kopyala
+    FOUND=0
+    while IFS= read -r cfg; do
+      d=$(dirname "$cfg"); cp -r "$d" "addons/$(basename "$d")"; FOUND=1
+    done < <(find "$WORK/$name" -maxdepth 4 -name plugin.cfg)
+    if [ "$FOUND" = 0 ]; then
+      echo "::error::[$name] zip içinde eklenti (plugin.cfg) bulunamadı"; ls -R "$WORK/$name" | head -30; FAIL=1; continue
+    fi
   fi
-  mkdir -p addons && cp -r "$SRC"/. addons/
   echo "[$name] kuruldu: $(ls addons | tr '\n' ' ')"
 done
 [ "$FAIL" = 0 ] || exit 1
+
+# AdMob Android ikili dosyaları (.aar) eksikse Poing'in android deposundan getir
+if [ -d addons/admob ] && ! find addons/admob -name '*.aar' | grep -q .; then
+  echo "[admob] .aar bulunamadı, godot-admob-android sürümlerinden aranıyor"
+  ALL=$(list_assets poingstudios/godot-admob-android)
+  echo "$ALL" | sed 's/^/      /' | head -12
+  U=$(echo "$ALL" | grep -iE '\.(zip|aar)$' | grep -viE 'ios' | head -1 || true)
+  if [ -n "$U" ]; then
+    mkdir -p addons/admob/android/bin
+    curl -fsSL -o "$WORK/adroid.bin" "$U"
+    case "$U" in
+      *.zip) unzip -qo "$WORK/adroid.bin" -d "$WORK/adroid" && find "$WORK/adroid" -name '*.aar' -exec cp {} addons/admob/android/bin/ \; ;;
+      *.aar) cp "$WORK/adroid.bin" "addons/admob/android/bin/$(basename "$U")" ;;
+    esac
+  else
+    echo "::warning::AdMob .aar dosyaları bulunamadı. Eklentiyi Godot editöründe etkinleştirip (otomatik indirir) addons/ klasörünü repoya ekleyin."
+  fi
+fi
+echo "AdMob dosyaları:"; find addons/admob -maxdepth 4 \( -name '*.aar' -o -name plugin.cfg -o -name export_plugin.gd \) 2>/dev/null | head
 
 # plugin.cfg olan her eklentiyi project.godot'ta etkinleştir
 python3 - <<'PY'
