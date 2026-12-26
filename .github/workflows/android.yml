@@ -1,0 +1,110 @@
+name: Android (APK test / AAB yayın)
+# Elle çalıştır: Actions > Android > Run workflow
+# AAB için GitHub Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (JS projesindekiyle aynı yükleme anahtarı)
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "apk (test) veya aab (Play Store)"
+        default: "apk"
+      plugins:
+        description: "AdMob/Billing/Bildirim eklentilerini kur (true/false). AAB için true olmalı."
+        default: "true"
+      version_name:
+        default: "1.0.0"
+      version_code:
+        description: "Play'deki son sürüm kodundan BÜYÜK olmalı (boşsa 1000 + run numarası)"
+        default: ""
+permissions:
+  contents: read
+env:
+  GODOT_VERSION: "4.5.1"
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Android SDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "build-tools;36.0.0" "platforms;android-36" "cmdline-tools;latest" "ndk;28.1.13356709"
+      - name: Godot + şablonlar
+        run: |
+          B=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable
+          curl -sL -o godot.zip $B/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip && unzip -q godot.zip && mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot && chmod +x godot
+          curl -sL -o tpl.tpz $B/Godot_v${GODOT_VERSION}-stable_export_templates.tpz && unzip -q tpl.tpz
+          T=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p $T && mv templates/* $T/
+          # Android gradle şablonu
+          mkdir -p android/build && unzip -q $T/android_source.zip -d android/build && echo "${GODOT_VERSION}.stable" > android/.build_version
+          touch android/build/.gdignore
+      - name: Düzenleyici ayarları
+        run: |
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.4.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+      - name: Eklentileri kur (AdMob, Play Billing, Bildirim)
+        if: inputs.plugins == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMOB_PLUGIN_URL: ${{ vars.ADMOB_PLUGIN_URL }}
+          BILLING_PLUGIN_URL: ${{ vars.BILLING_PLUGIN_URL }}
+          NOTIFY_PLUGIN_URL: ${{ vars.NOTIFY_PLUGIN_URL }}
+        run: bash tools/install_plugins.sh
+      - name: Reklam kimlikleri (opsiyonel, GitHub Variables)
+        run: |
+          [ -n "${{ vars.ADMOB_REWARDED_ID }}" ] && sed -i "s#^const ADMOB_REWARDED := .*#const ADMOB_REWARDED := \"${{ vars.ADMOB_REWARDED_ID }}\"#" scripts/config.gd || echo "::warning::ADMOB_REWARDED_ID yok, TEST reklam kullanılacak"
+          [ -n "${{ vars.ADMOB_INTERSTITIAL_ID }}" ] && sed -i "s#^const ADMOB_INTERSTITIAL := .*#const ADMOB_INTERSTITIAL := \"${{ vars.ADMOB_INTERSTITIAL_ID }}\"#" scripts/config.gd || true
+          [ -n "${{ vars.ADMOB_APP_ID }}" ] && sed -i "s#^const ADMOB_APP_ID := .*#const ADMOB_APP_ID := \"${{ vars.ADMOB_APP_ID }}\"#" scripts/config.gd || true
+          if [ -n "${{ vars.ADMOB_REWARDED_ID }}" ]; then sed -i 's#^const ADMOB_TEST_MODE := .*#const ADMOB_TEST_MODE := false#' scripts/config.gd; fi
+      - name: AdMob uygulama kimliğini manifeste yaz
+        if: inputs.plugins == 'true'
+        run: |
+          python3 - <<'PY'
+          import re
+          app = re.search(r'ADMOB_APP_ID := "([^"]+)"', open("scripts/config.gd").read()).group(1)
+          f = "android/build/AndroidManifest.xml"
+          x = open(f).read()
+          if "com.google.android.gms.ads.APPLICATION_ID" not in x:
+              if "xmlns:tools" not in x:
+                  x = x.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+              meta = '<meta-data tools:replace="android:value" android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="%s"/>' % app
+              x = re.sub(r"(<application[^>]*>)", lambda m: m.group(1) + "\n        " + meta, x, count=1)
+              open(f, "w").write(x)
+          print("AdMob app id:", app)
+          PY
+      - name: Sürüm
+        run: |
+          VC="${{ inputs.version_code }}"; [ -z "$VC" ] && VC=$((1000 + ${{ github.run_number }}))
+          sed -i "s#^version/code=.*#version/code=$VC#; s#^version/name=.*#version/name=\"${{ inputs.version_name }}\"#" export_presets.cfg
+          echo "VERSION_CODE=$VC"
+      - name: APK (test) — debug anahtarıyla
+        if: inputs.kind == 'apk'
+        run: |
+          keytool -genkey -v -keystore $RUNNER_TEMP/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/debug.keystore GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          sed -i 's#^gradle_build/export_format=.*#gradle_build/export_format=0#; s#^export_path="build/android/.*aab"#export_path="build/android/escape-from-the-chef.apk"#' export_presets.cfg
+          ./godot --headless --import || true
+          mkdir -p build/android && ./godot --headless --export-debug Android build/android/escape-from-the-chef.apk
+      - name: AAB (Play Store) — yükleme anahtarıyla
+        if: inputs.kind == 'aab'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "KEYSTORE_BASE64 secret tanımlı değil"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > $RUNNER_TEMP/upload.keystore
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/upload.keystore GODOT_ANDROID_KEYSTORE_RELEASE_USER="${{ secrets.KEY_ALIAS }}" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}"
+          ./godot --headless --import || true
+          mkdir -p build/android && ./godot --headless --export-release Android build/android/escape-from-the-chef.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ inputs.kind }}
+          path: build/android/*
