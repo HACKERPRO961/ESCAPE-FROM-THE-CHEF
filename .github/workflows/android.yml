@@ -109,7 +109,7 @@ jobs:
         run: |
           A=build/android/escape-from-the-chef.apk
           {
-            echo "== APK assets =="; unzip -l $A | grep -i "assets/" | head -40
+            echo "== APK assets =="; unzip -l $A | grep -i "assets/" | awk '{print $1, $4}' | grep -v "\.godot/imported" | head -150
             echo "== export.log ERROR/WARNING =="; grep -i "error\|warning" build/android/export.log | head -60
             mkdir -p /tmp/apkx && unzip -q -o $A 'assets/*' -d /tmp/apkx || true
             echo "== main.tscn aranıyor =="; grep -rla "main.tscn" /tmp/apkx | head
