@@ -102,15 +102,22 @@ jobs:
           sed -i 's#^gradle_build/export_format=.*#gradle_build/export_format=0#; s#^architectures/x86_64=.*#architectures/x86_64=true#; s#^export_path="build/android/.*aab"#export_path="build/android/escape-from-the-chef.apk"#' export_presets.cfg
           ./godot --headless --import || true
           ./godot --headless --import || true
-          mkdir -p build/android && ./godot --headless --export-debug Android build/android/escape-from-the-chef.apk 2>&1 | tee build/android/export.log
-          test -s build/android/escape-from-the-chef.apk
+          mkdir -p build/android
+          # Sürüm 1: Gradle (eklentiler için gerekli)
+          ./godot --headless --export-debug Android build/android/escape-gradle.apk 2>&1 | tee build/android/export-gradle.log
+          test -s build/android/escape-gradle.apk
+          # Sürüm 2: Klasik (şablon APK, gradle yok) — sadece eklentisiz iken
+          if [ "${{ inputs.plugins }}" != "true" ]; then
+            sed -i 's#^gradle_build/use_gradle_build=.*#gradle_build/use_gradle_build=false#' export_presets.cfg
+            ./godot --headless --export-debug Android build/android/escape-classic.apk 2>&1 | tee build/android/export-classic.log || true
+          fi
       - name: APK içini denetle (ana sahne pakette mi?)
         if: inputs.kind == 'apk'
         run: |
-          A=build/android/escape-from-the-chef.apk
+          A=build/android/escape-gradle.apk
           {
             echo "== APK assets =="; unzip -l $A | grep -i "assets/" | awk '{print $1, $4}' | grep -v "\.godot/imported" | head -150
-            echo "== export.log ERROR/WARNING =="; grep -i "error\|warning" build/android/export.log | head -60
+            echo "== export.log ERROR/WARNING =="; grep -i "error\|warning" build/android/export-gradle.log | head -60
             mkdir -p /tmp/apkx && unzip -q -o $A 'assets/*' -d /tmp/apkx || true
             echo "== main.tscn aranıyor =="; grep -rla "main.tscn" /tmp/apkx | head
             for f in $(find /tmp/apkx -type f -size +100k | head -5); do echo "-- $f"; strings $f | grep -a "main.tscn" | head -5; done
@@ -140,16 +147,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: |
-            mkdir -p build/android
-            adb install -r build/android/escape-from-the-chef.apk
-            adb logcat -c
-            adb shell monkey -p com.eren.escapefromthechef -c android.intent.category.LAUNCHER 1
-            sleep 40
-            adb exec-out screencap -p > build/android/emulator-screen.png || true
-            adb shell pidof com.eren.escapefromthechef > build/android/pid.txt || echo "UYGULAMA CALISMIYOR (coktu/kapandi)" > build/android/pid.txt
-            adb logcat -d > build/android/logcat-full.txt || true
-            grep -iE "godot|AndroidRuntime|FATAL|escapefromthechef|libc  |DEBUG" build/android/logcat-full.txt > build/android/logcat.txt || true
+          script: bash tools/smoke.sh
       - uses: actions/upload-artifact@v4
         with:
           name: android-${{ inputs.kind }}
