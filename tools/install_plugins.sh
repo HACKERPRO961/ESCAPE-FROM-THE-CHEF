@@ -88,6 +88,8 @@ for spec in "${PLUGINS[@]}"; do
   SRC=$(find "$WORK/$name" -maxdepth 3 -type d -name addons | head -1)
   if [ -n "$SRC" ]; then
     cp -r "$SRC"/. addons/
+    # zip'te addons'un yanında assets/ (ör. bildirim simgeleri) varsa onu da projeye al
+    if [ -d "$(dirname "$SRC")/assets" ]; then mkdir -p assets && cp -r "$(dirname "$SRC")/assets"/. assets/ && echo "[$name] assets/ kopyalandı"; fi
   else
     # zip kökünde doğrudan eklenti klasörleri var (içinde plugin.cfg): addons/ altına kopyala
     FOUND=0

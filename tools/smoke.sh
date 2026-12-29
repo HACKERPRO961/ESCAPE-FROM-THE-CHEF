@@ -20,6 +20,9 @@ for A in $OUT/*.apk; do
   echo "$N : $R" | tee -a $OUT/RESULT.txt
   echo "---- $N godot/FATAL satirlari ----"
   grep -aE " godot |Godot  *:|FATAL|AndroidRuntime" $OUT/$N-logcat-full.txt | grep -v "InitEngine\|OnStart\|OnResume\|OnInitRender" | cut -c1-260 | head -60
+  echo "---- $N logcat: uygulama sureci E/W satirlari ----"
+  APID=$(grep -a "Start proc .*$PKG" $OUT/$N-logcat-full.txt | head -1 | sed -E 's/.*pid=([0-9]+).*/\1/; t; s/.*/x/')
+  grep -aE " [EF] (AndroidRuntime|Godot|godot|GodotPlugin|System.err|DEBUG|libc|ActivityManager)|FATAL|Caused by|Exception|Plugin" $OUT/$N-logcat-full.txt | grep -v "InitEngine" | cut -c1-300 | head -80
   echo "---- $N APK icerik (assets, imported haric) ----"
   unzip -l "$A" | awk '{print $1, $4}' | grep "assets/" | grep -v "godot/imported" | head -80
 done
