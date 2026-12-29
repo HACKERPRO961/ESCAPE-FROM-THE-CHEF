@@ -505,6 +505,9 @@ func _build_tour() -> void:
 				st["t"] = T("YENİ AÇILDI: ", "NEW: ") + st.t
 				tour_steps.append(st)
 			elif spot_ks.has(st.k):
+				if st.k == "play":
+					st["t"] = T("ŞİMDİ OYNA'YA DOKUN!", "NOW TAP PLAY!")
+					st["b"] = [T("Öğretici bitti, sıra gerçek koşuda.", "Tutorial done. Time for a real run."), T("Parlayan OYNA düğmesine dokun!", "Tap the glowing PLAY button!")]
 				tour_steps.append(st)
 		elif u == "" or m.P.unlocked(u):
 			tour_steps.append(st)

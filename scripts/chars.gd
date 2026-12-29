@@ -128,8 +128,8 @@ static func fruit(c: CanvasItem, k: int, x: float, y: float, sz: float, run: flo
 	var sx := 1.0
 	var sy := 1.0
 	if rn:
-		bob = -absf(sa) * sz * 0.17
-		lean = sa * 0.09
+		bob = -absf(sa) * sz * 0.13
+		lean = sa * 0.06
 		var cc := ca * 0.06
 		sy = 1.0 + cc
 		sx = 1.0 - cc * 0.7
@@ -143,7 +143,7 @@ static func fruit(c: CanvasItem, k: int, x: float, y: float, sz: float, run: flo
 	c.draw_set_transform_matrix(T)
 	var ga0 := Gfx.galpha
 	Gfx.galpha = ga0 * alpha
-	var l := sa * sz * 0.4 if rn else 0.0
+	var l := sa * sz * 0.26 if rn else 0.0
 	var cy := -sz * 1.05
 	var r := sz * 0.62
 	var fy := -sz * 0.05 - bob
@@ -158,7 +158,7 @@ static func fruit(c: CanvasItem, k: int, x: float, y: float, sz: float, run: flo
 	if air:
 		lf = [sz * 0.3, sz * 0.3]; fx = [-sz * 0.3, sz * 0.3]
 	elif rn:
-		lf = [maxf(0.0, ca) * sz * 0.32, maxf(0.0, -ca) * sz * 0.32]
+		lf = [maxf(0.0, ca) * sz * 0.24, maxf(0.0, -ca) * sz * 0.24]
 	var brown := Gfx.C("#3e2723")
 	v.S(brown, sz * 0.13)
 	v.begin()

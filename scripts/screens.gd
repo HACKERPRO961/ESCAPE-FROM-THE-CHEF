@@ -452,6 +452,9 @@ func _select(c: CanvasItem) -> void:
 	var pr := P()
 	title(c, T("Karakterini seç", "Choose your fruit"))
 	pills(c)
+	if pr.ts.tr == 0:
+		var pa := 0.8 + 0.2 * sin(m.t * 4.0)
+		Gfx.text(c, T("Meyveni seç, sonra OYNA'ya dokun!", "Pick your fruit, then tap PLAY!"), CX, 632, 18, Color(1, 0.84, 0.31, pa))
 	for i in 8:
 		var x := 12.0 + (i % 4) * 114.0
 		var y := 130.0 + (i / 4) * 200.0

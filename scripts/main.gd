@@ -908,7 +908,7 @@ func update(dt: float) -> void:
 	sp += (tgs - sp) * minf(1.0, dt * 2.5)
 	var v := sp * dt
 	d += v
-	run += dt * sp * 0.7
+	run += dt * (9.0 + sp * 0.75)
 	dt2 -= dt
 	if dt2 <= 0.0 and jy == 0.0:
 		dt2 = 0.09
@@ -1284,7 +1284,7 @@ func _over_screen() -> void:
 		var dl := T("♛ ALTINI İKİYE KATLA (+", "♛ DOUBLE COINS (+") if P.ent_premium else T("▶ ALTINI İKİYE KATLA (+", "▶ DOUBLE COINS (+")
 		Gfx.button(self, 60, 408, 360, 44, dl + str(coins) + ")", Gfx.C("#f9a825") if P.ent_premium else Gfx.C("#2e7d32"), 18)
 	if not rv:
-		var lab := T("DEVAM ET  ● ", "CONTINUE  ● ") + str(Cfg.REVIVE_COST)
+		var lab := T("DEVAM ET (", "CONTINUE (") + str(Cfg.REVIVE_COST) + T(" altın)", " coins)")
 		var col := Gfx.C("#8e24aa") if (P.bank >= Cfg.REVIVE_COST or S.ads_on()) else Gfx.C("#616161")
 		if P.ent_premium:
 			lab = T("♛ ÜCRETSİZ DEVAM", "♛ FREE CONTINUE"); col = Gfx.C("#f9a825")
