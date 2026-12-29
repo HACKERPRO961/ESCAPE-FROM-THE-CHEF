@@ -8,18 +8,22 @@ var rewarded = null
 var inter_ad = null
 var loading_r := false
 var loading_i := false
+var ready := false   # MobileAds baslatilmadan reklam yuklemek uygulamayi cokertir (Java IllegalStateException)
 
 func setup(s) -> void:
 	svc = s
-	MobileAds.initialize()
-	_load_rewarded()
-	_load_inter()
+	var l := OnInitializationCompleteListener.new()
+	l.on_initialization_complete = func(_st):
+		ready = true
+		_load_rewarded()
+		_load_inter()
+	MobileAds.initialize(l)
 
 func _req():
 	return AdRequest.new()
 
 func _load_rewarded() -> void:
-	if loading_r:
+	if loading_r or not ready:
 		return
 	loading_r = true
 	var cb := RewardedAdLoadCallback.new()
@@ -30,7 +34,7 @@ func _load_rewarded() -> void:
 	RewardedAdLoader.new().load(Cfg.ADMOB_REWARDED, _req(), cb)
 
 func _load_inter() -> void:
-	if loading_i:
+	if loading_i or not ready:
 		return
 	loading_i = true
 	var cb := InterstitialAdLoadCallback.new()
