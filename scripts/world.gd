@@ -14,13 +14,25 @@ const SIDE := [
 	{"wall": "#6a1b4d", "up": "#8d6e63", "bs": "#4a148c", "top": "#d4af37", "front": "#3e2723"},
 	{"wall": "#c98a54", "up": "#a1887f", "bs": "#8d6e63", "top": "#ffe0b2", "front": "#6d4c41"}]
 
+static var use_floor_node := false
+
 static func draw(c: CanvasItem, d: float, t: float, zi: int, quality_low: bool = false) -> void:
 	var ZP: Dictionary = ZPS[zi]
 	var HOR := Gfx.HOR
 	# arka duvar
-	Gfx.vgrad(c, 0, 0, Gfx.W, HOR + 2, Gfx.C(ZP.w0), Gfx.C(ZP.w1))
+	Gfx.vgrad(c, 0, 0, Gfx.W, HOR + (0.0 if use_floor_node else 2.0), Gfx.C(ZP.w0), Gfx.C(ZP.w1))
 	_back_wall(c, t, zi)
-	# zemin tabani
+	# zemin: FloorNode (shader) cizer; yedek yol sadece node yokken
+	if not use_floor_node:
+		_floor_fallback(c, d, zi, quality_low)
+	# seritler
+	for l in [-0.5, 0.5]:
+		Gfx.line(c, Gfx.Xz(l, 0), Gfx.Yz(0), Gfx.Xz(l, 60), Gfx.Yz(60), Color(1, 1, 1, 0.4), 2.0)
+	_sides(c, d, t, zi)
+
+static func _floor_fallback(c: CanvasItem, d: float, zi: int, quality_low: bool) -> void:
+	var ZP: Dictionary = ZPS[zi]
+	var HOR := Gfx.HOR
 	Gfx.rect(c, 0, HOR, Gfx.W, Gfx.H - HOR, Gfx.C(ZP.s1))
 	var k0 := int(floor(d / 2.0))
 	var n := 26 if quality_low else 31
@@ -41,10 +53,6 @@ static func draw(c: CanvasItem, d: float, t: float, zi: int, quality_low: bool =
 		var cc := Gfx.C(ZP.c0 if p == 1 else ZP.c1)
 		for m in [-1, 1]:
 			c.draw_colored_polygon(PackedVector2Array([Vector2(Gfx.CX + m * 1.5 * Gfx.LW * s0, y0), Vector2(Gfx.CX + m * 1.75 * Gfx.LW * s0, y0), Vector2(Gfx.CX + m * 1.75 * Gfx.LW * s1, y1), Vector2(Gfx.CX + m * 1.5 * Gfx.LW * s1, y1)]), cc)
-	# seritler
-	for l in [-0.5, 0.5]:
-		Gfx.line(c, Gfx.Xz(l, 0), Gfx.Yz(0), Gfx.Xz(l, 60), Gfx.Yz(60), Color(1, 1, 1, 0.4), 2.0)
-	_sides(c, d, t, zi)
 
 static func _back_wall(c: CanvasItem, t: float, zi: int) -> void:
 	# fayans cizgileri
@@ -141,30 +149,18 @@ static func _sides(c: CanvasItem, d: float, t: float, zi: int) -> void:
 			Gfx.line(c, xin, y2, xin, y2 - 104.0 * s2, Color(0, 0, 0, 0.2), 1.0)
 			Gfx.line(c, xout, y2 - 104.0 * s2, xout, y2 - 250.0 * s2, Color(0, 0, 0, 0.18), 1.0)
 			z += 4.8
-		# tezgah ustu esyalar
+		# tezgah ustu esyalar (Props: yakinda ayrintili, uzakta sade)
 		var kk0 := int(floor(d / 2.4))
-		for k in range(kk0 + 26, kk0 - 1, -1):
+		for k in range(kk0 + 24, kk0 - 1, -1):
 			var zz := k * 2.4 - d + 1.2
 			if zz < 0.2 or zz > 58.0:
 				continue
 			var hsh: int = int(abs(sin(k * 12.9898 + m * 78.233) * 43758.5453) * 1000.0) % 100
+			if hsh < 18:
+				continue
 			var s3 := Gfx.S(zz)
 			var y3 := Gfx.Yz(zz) - 104.0 * s3
 			var x3: float = Gfx.CX + m * (1.8 + 0.55) * Gfx.LW * s3
 			Gfx.galpha = 1.0 if zz < 46.0 else clampf((58.0 - zz) / 12.0, 0.0, 1.0)
-			if hsh < 30:
-				Gfx.rrect(c, x3 - 20 * s3, y3 - 34 * s3, 40 * s3, 34 * s3, 4 * s3, Gfx.C("#37474f"))
-				Gfx.ellipse(c, x3, y3 - 34 * s3, 20 * s3, 5 * s3, Gfx.C("#90a4ae"))
-				if zi == 0:
-					for j in 2:
-						var ph := fmod(t * 0.6 + j * 0.5 + k * 0.17, 1.0)
-						Gfx.circle(c, x3 + sin(t * 2 + j) * 4 * s3, y3 - (44 + ph * 40) * s3, (5 + ph * 8) * s3, Color(1, 1, 1, 0.35 * (1 - ph)))
-			elif hsh < 55:
-				Gfx.ellipse(c, x3, y3 - 8 * s3, 24 * s3, 9 * s3, Gfx.C("#eceff1"))
-				Gfx.circle(c, x3 - 8 * s3, y3 - 14 * s3, 8 * s3, Gfx.C("#e53935"))
-				Gfx.circle(c, x3 + 6 * s3, y3 - 15 * s3, 8 * s3, Gfx.C("#fdd835"))
-				Gfx.circle(c, x3 + 14 * s3, y3 - 11 * s3, 6 * s3, Gfx.C("#43a047"))
-			elif hsh < 70:
-				Gfx.rrect(c, x3 - 18 * s3, y3 - 6 * s3, 36 * s3, 6 * s3, 2 * s3, Gfx.C("#e0b07a"))
-				Gfx.rect(c, x3 + 8 * s3, y3 - 14 * s3, 10 * s3, 8 * s3, Gfx.C("#cfd8dc"))
+			Props.draw(c, zi, (hsh - 18) % 4, x3, y3, s3, t, float(k) * 0.17)
 			Gfx.galpha = 1.0

@@ -18,8 +18,4 @@ for A in $OUT/*.apk; do
   elif [ -z "$PID" ]; then R="COKTU/KAPANDI"
   else R="ACIK KALDI (calisiyor)"; fi
   echo "$N : $R" | tee -a $OUT/RESULT.txt
-  echo "---- $N godot/FATAL satirlari ----"
-  grep -aE " godot |Godot  *:|FATAL|AndroidRuntime" $OUT/$N-logcat-full.txt | grep -v "InitEngine\|OnStart\|OnResume\|OnInitRender" | cut -c1-260 | head -60
-  echo "---- $N APK icerik (assets, imported haric) ----"
-  unzip -l "$A" | awk '{print $1, $4}' | grep "assets/" | grep -v "godot/imported" | head -80
 done

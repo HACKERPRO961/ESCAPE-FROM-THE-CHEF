@@ -31,6 +31,16 @@ var vol_sfx := 1.0
 var vib := true
 var mus := true
 var gq := 1
+
+# Ilk acilista cihaza gore grafik: eski/zayif Android telefonlar dusuk basliyor.
+static func auto_gq() -> int:
+	if OS.get_name() == "Android":
+		var ver := int(str(OS.get_version()).split(".")[0])
+		if ver > 0 and ver <= 9:
+			return 0
+		if OS.get_processor_count() <= 4:
+			return 0
+	return 1
 var uid := ""
 var ent_premium := false
 var ent_noads := false
@@ -73,6 +83,7 @@ func save() -> void:
 		f.store_string(JSON.stringify(d))
 
 func load_data() -> void:
+	gq = auto_gq()
 	if FileAccess.file_exists(PATH):
 		var f := FileAccess.open(PATH, FileAccess.READ)
 		var d = JSON.parse_string(f.get_as_text())
@@ -84,7 +95,7 @@ func load_data() -> void:
 			pet_o = d.get("pet_o", pet_o); pet_s = int(d.get("pet_s", -1)); wk = d.get("wk", {}); bsf = d.get("bsf", bsf)
 			ms = d.get("ms", []); top = d.get("top", []); pname = str(d.get("pname", "Player"))
 			sown = d.get("sown", sown); seq = d.get("seq", seq); evo = int(d.get("evo", 0)); evw = int(d.get("evw", 0)); ev_id = str(d.get("ev_id", ""))
-			lang_pref = str(d.get("lang_pref", "")); vol_sfx = float(d.get("vol_sfx", 1.0)); vib = bool(d.get("vib", true)); mus = bool(d.get("mus", true)); gq = int(d.get("gq", 1))
+			lang_pref = str(d.get("lang_pref", "")); vol_sfx = float(d.get("vol_sfx", 1.0)); vib = bool(d.get("vib", true)); mus = bool(d.get("mus", true)); gq = int(d.get("gq", auto_gq()))
 			uid = str(d.get("uid", "")); ent_premium = bool(d.get("ep", false)); ent_noads = bool(d.get("en", false)); ecl = d.get("ecl", []); fd = d.get("fd", fd); wb = d.get("wb", wb); gp = int(d.get("gp", 0)); whx = int(d.get("whx", 0)); obd = int(d.get("obd", 0)); useen = d.get("useen", [])
 	ecl = _ints(ecl); fd = _ints(fd); wb = _ints(wb)
 	if uid == "":

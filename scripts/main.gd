@@ -32,15 +32,24 @@ var gift_done := false
 var guide: Guide
 var music: Music
 var paused := false
-var tut := {"on": false, "s": 0, "c": 0, "t": 0.0, "sp": false, "g0": 0}
+var tut := {"on": false, "s": 0, "c": 0, "t": 0.0, "sp": false, "g0": 0, "ph": "play", "lc": 0, "rc": 0, "o": null}
 var gpx_started := false
 var notif_cleared := false
 var _fpslog := OS.get_cmdline_user_args().has("--fps")
+var _prof := OS.get_cmdline_user_args().has("--prof")
+var _pa := {"world": 0, "objs": 0, "actors": 0, "ui": 0, "n": 0}
+var _pt := 0.0
+var floor_n: FloorNode
+var hud_n: HudNode
+var ev_n: EvNode
+var chef_l: ChefLayer
+var _off := Vector2.ZERO
 var _fpst := -1
 var rec_n := 0
 var promo := OS.get_cmdline_user_args().has("--promo")
 var _ema := 0.016
 var _slow := 0.0
+var _lowres := false
 var rinfo: Dictionary = {}
 const GALLERY := true
 const MENU_ST := ["menu", "select", "shop", "goals", "badges", "prof", "hub", "set", "lb", "cos", "prem"]
@@ -183,6 +192,20 @@ func _ready() -> void:
 	Profile.ev_force = OS.get_cmdline_user_args().has("--evt")
 	Profile.ev_off = OS.get_cmdline_user_args().has("--noevt")
 	P.load_data()
+	floor_n = FloorNode.new()
+	add_child(floor_n)
+	World.use_floor_node = not OS.get_cmdline_user_args().has("--nofloor")
+	floor_n.visible = World.use_floor_node
+	Props.atlas = PropAtlas.new()
+	add_child(Props.atlas)
+	chef_l = ChefLayer.new()
+	add_child(chef_l)
+	ev_n = EvNode.new()
+	ev_n.m = self
+	add_child(ev_n)
+	hud_n = HudNode.new()
+	hud_n.m = self
+	add_child(hud_n)
 	Guard.begin("ekranlar")
 	scr = Screens.new(self)
 	guide = Guide.new(self)
@@ -309,6 +332,7 @@ func revive() -> void:
 func apply_quality() -> void:
 	var q: int = P.gq
 	Chars.hq = q
+	Gfx.low = q == 0
 
 func _save() -> void:
 	P.save()
@@ -420,8 +444,7 @@ func tap(p: Vector2) -> void:
 			new_game_state()
 			st = "menu"
 	elif st == "play" and tut.on:
-		if inr(p, 20, 744, 90, 40):
-			guide.tut_end(true)
+		guide.tut_tap(p)
 	elif st == "play" and inr(p, 218, 4, 64, 56):
 		set_pause(true)
 	elif st in MENU_ST:
@@ -457,17 +480,21 @@ func tap(p: Vector2) -> void:
 func act(a: String) -> void:
 	if st != "play" or stuck or cd > 0.0 or fall > 0.0:
 		return
+	if tut.on and guide.tut_frozen():
+		return
 	if sticky > 0.0 and (a == "U" or a == "D"):
 		snd(120, 0.05, "square", 0.05)
 		return
 	if rev > 0.0 and (a == "L" or a == "R"):
 		a = "R" if a == "L" else "L"
-	if tut.on and tut.s == 0 and (a == "L" or a == "R"):
-		tut.c += 1
 	if a == "L":
 		lpl = lane; lct = t; lane = maxi(-1, lane - 1); snd(520, 0.05, "sine", 0.05)
+		if tut.on and tut.s == 0 and tut.ph == "play" and lane != lpl:
+			tut.lc += 1
 	elif a == "R":
 		lpl = lane; lct = t; lane = mini(1, lane + 1); snd(520, 0.05, "sine", 0.05)
+		if tut.on and tut.s == 0 and tut.ph == "play" and lane != lpl:
+			tut.rc += 1
 	elif a == "U" and jy == 0.0 and vy == 0.0:
 		snd(320, 0.18, "square", 0.05, 380)
 		vy = 14.0 if sel == 3 else 11.5
@@ -731,11 +758,17 @@ func _process(delta: float) -> void:
 		print('[fps] ', Engine.get_frames_per_second())
 	if st == "play" and not _fpslog and DisplayServer.get_name() != "headless":
 		_ema = lerpf(_ema, delta, 0.05)
-		if _ema > 0.026 and P.gq > 0:
+		if _ema > 0.026:
 			_slow += delta
-			if _slow > 5.0:
+			if P.gq > 0 and _slow > 4.0:
 				P.gq -= 1; apply_quality(); _slow = 0.0; _ema = 0.016
 				P.toast(T("Grafik otomatik düşürüldü", "Graphics lowered automatically"), T("Daha akıcı oyun için", "For smoother play"), "#37474f")
+			elif P.gq == 0 and not _lowres and _slow > 7.0:
+				# son care: iç çözünürlüğü 480x800'e sabitle (GPU dolgu yükü düşer)
+				_lowres = true
+				get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+				get_window().content_scale_size = Vector2i(480, 800)
+				_slow = 0.0; _ema = 0.016
 		else:
 			_slow = maxf(0.0, _slow - delta)
 	var dt := minf(delta, 0.05)
@@ -764,10 +797,20 @@ func _process(delta: float) -> void:
 		# Gercek zamanli simulasyon: yavas cihazda oyun yavaslamaz (yavaslatma avantaji yok).
 		# Uzun kareler <=1/30 sn'lik alt adimlara bolunur; tek karede en fazla 0.25 sn islenir.
 		var rem := minf(delta, 0.25)
+		if tut.on:
+			rem *= guide.tut_timescale(delta)
 		while rem > 0.0001:
 			var h := minf(rem, 1.0 / 30.0)
 			update(h)
 			rem -= h
+	_off = Vector2.ZERO
+	if shake > 0.0:
+		_off = Vector2(randf() - 0.5, randf() - 0.5) * 20.0 * shake
+	floor_n.position = _off
+	if st == "play" or st == "over":
+		var ce := st == "over" and cause == "eaten"
+		chef_l.tick(delta, t, 1.0 if ce else 0.0, ZN())
+	floor_n.setup(ZN(), d, P.gq == 0)
 	queue_redraw()
 	if args.has("rec"):
 		rec_n += 1
@@ -812,15 +855,20 @@ func update(dt: float) -> void:
 			P.toasts.pop_front()
 			toast_t = 0.0
 	if st == "menu" and P.obd == 1 and not scr.editing and P.toasts.is_empty() and not promo:
-		var pu: Array = guide.pending_unlocks()
-		if not pu.is_empty():
-			guide.intro_start(pu)
+		guide.menu_tick(dt)
+	else:
+		guide.mt = 0.0
 	if st in MENU_ST or st == "ob" or st == "tour":
 		d += 5.0 * dt; run += dt * 9.0
 		scr.update(dt)
 		return
 	if cd > 0.0:
 		cd -= dt; run += dt * 6.0
+		return
+	if tut.on and guide.tut_frozen():
+		run += dt * 3.0
+		cx += (px - cx) * minf(1.0, dt * 4.0)
+		guide.tut_idle(dt)
 		return
 	hint_t += dt
 	if tut.on:
@@ -849,6 +897,8 @@ func update(dt: float) -> void:
 		return
 	var stp2 := int(floor(sc() / 200.0)) + 4 * int(floor(d / 600.0))
 	var tgs := minf(40.0, SP0 + stp2 * 0.8)
+	if tut.on:
+		tgs = guide.tut_speed()
 	stp = stp2
 	sp += (tgs - sp) * minf(1.0, dt * 2.5)
 	var v := sp * dt
@@ -876,7 +926,7 @@ func update(dt: float) -> void:
 		zn = z_now; zt = 2.2
 		snd(440, 0.5, "tri", 0.08, 400)
 	# sefin pasta/kar topu atisi
-	if d > 250.0:
+	if d > 250.0 and not tut.on:
 		kt -= dt
 		if kt <= 0.0:
 			kt = (4.0 + randf() * 3.0 if ZN() == 1 else 6.0 + randf() * 5.0) * (1.0 - 0.35 * minf(1.0, d / 3600.0))
@@ -892,11 +942,11 @@ func update(dt: float) -> void:
 				hit()
 				msg = T("Kar topu!", "Snowball!") if q.k == "ice" else T("Krema pastası!", "Cream cake!"); msgT = 1.0
 	kn = kn.filter(func(q): return q.t > -0.45)
-	if d > 900.0 and cd <= 0.0 and int(floor(d / 1800.0)) > gv:
+	if d > 900.0 and cd <= 0.0 and not tut.on and int(floor(d / 1800.0)) > gv:
 		gv = int(floor(d / 1800.0))
 		if not (gold > d):
 			gold_run()
-	if cd <= 0.0 and d > 400.0:
+	if cd <= 0.0 and d > 400.0 and not tut.on:
 		var vv := int(floor(d / 650.0))
 		if vv > vi:
 			vi = vv
@@ -1061,11 +1111,12 @@ func bot_think() -> void:
 # ------------------------------------------------------------------ cizim
 func _draw() -> void:
 	Gfx.galpha = 1.0
-	var off: Vector2 = Vector2.ZERO
-	if shake > 0.0:
-		off = Vector2(randf() - 0.5, randf() - 0.5) * 20.0 * shake
+	var off: Vector2 = _off
+	Gfx.off = off
 	draw_set_transform(off, 0.0, Vector2.ONE)
+	var _t0 := Time.get_ticks_usec()
 	World.draw(self, d, t, ZN())
+	var _t1 := Time.get_ticks_usec()
 	# altin
 	for c in cos_:
 		Obs.coin(self, c, t)
@@ -1074,9 +1125,11 @@ func _draw() -> void:
 			Obs.draw(self, obs[i], t)
 	for q in kn:
 		Obs.knife(self, q, t)
+	var _t2 := Time.get_ticks_usec()
 	# oyuncu + sef
 	if st == "play" or st == "over":
 		_draw_actors()
+	var _t3 := Time.get_ticks_usec()
 	for p in parts:
 		var a := clampf(p.l * 2.0, 0.0, 1.0)
 		draw_circle(Vector2(p.x, p.y), 3.0 * a + 1.0, Color(p.col.r, p.col.g, p.col.b, p.col.a * a))
@@ -1090,7 +1143,8 @@ func _draw() -> void:
 	if P.ev_on() and (st == "play" or (st in MENU_ST and st != "cos")) and not tut.on:
 		_evfx()
 	if st == "play":
-		_hud()
+		if not hud_live():
+			_hud()
 		if tut.on:
 			guide.tut_draw(self)
 	elif st == "gallery":
@@ -1105,6 +1159,14 @@ func _draw() -> void:
 		_hud()
 		_over_screen()
 	_toast()
+	if _prof:
+		var _t4 := Time.get_ticks_usec()
+		_pa.world += _t1 - _t0; _pa.objs += _t2 - _t1; _pa.actors += _t3 - _t2; _pa.ui += _t4 - _t3; _pa.n += 1
+		_pt += get_process_delta_time()
+		if _pt > 3.0 and _pa.n > 0:
+			var n: int = _pa.n
+			print("[prof] chef %d us | world %d us  objs %d us  actors %d us  ui %d us  | total %d us | draws %d prims %d" % [int(_pa.get("chef", 0)) / n, _pa.world / n, _pa.objs / n, _pa.actors / n, _pa.ui / n, (_pa.world + _pa.objs + _pa.actors + _pa.ui) / n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+			_pa = {"world": 0, "objs": 0, "actors": 0, "ui": 0, "n": 0}; _pt = 0.0
 
 func _draw_actors() -> void:
 	var pxs := CX + px * LW
@@ -1112,7 +1174,15 @@ func _draw_actors() -> void:
 	var eaten := st == "over" and cause == "eaten"
 	# sef
 	var u := 58.0 + 7.0 * cz
-	Chars.chef(self, CX + cx * LW * 1.05, GY + 235.0 - 40.0 * cz + absf(sin(run * 1.3)) * 6.0, u, t, 0.0 if not eaten else 1.0, ZN())
+	var _c0 := Time.get_ticks_usec()
+	var cmo := 0.0 if not eaten else 1.0
+	var cyo := GY + 235.0 - 40.0 * cz + absf(sin(run * 1.3)) * 6.0
+	var cxs := cx * LW * 1.05
+	if chef_l.baked:
+		chef_l.blit(self, cxs, cyo, u)
+	else:
+		Chars.chef(self, CX + cxs, cyo, u, t, cmo, ZN())
+	_pa["chef"] = _pa.get("chef", 0) + Time.get_ticks_usec() - _c0
 	# golge
 	Gfx.ellipse(self, pxs, GY + 4, 34.0 / (1.0 + jy * 0.4), 9.0, Color(0, 0, 0, 0.3))
 	if fall > 0.0:
@@ -1126,63 +1196,68 @@ func _draw_actors() -> void:
 	if mag > 0.0:
 		draw_arc(Vector2(pxs, pys - 60.0), 70.0, 0, TAU, 40, Color(0.94, 0.33, 0.31, 0.3 + 0.3 * sin(t * 8.0)), 3.0, true)
 
-func _pill(x: float, y: float, w: float) -> void:
-	Gfx.rrect(self, x, y, w, 36, 18, Color(0.078, 0.031, 0.125, 0.55))
+func _pill(c: CanvasItem, x: float, y: float, w: float) -> void:
+	Gfx.rrect(c, x, y, w, 36, 18, Color(0.078, 0.031, 0.125, 0.55))
 
-func _hud() -> void:
+func hud_live() -> bool:
+	return st == "play" and not tut.on
+
+func _hud(c: CanvasItem = null) -> void:
+	if c == null:
+		c = self
 	if not tut.on and st == "play" and not promo:
-		Gfx.circle(self, 250, 32, 22, Color(0.078, 0.031, 0.125, 0.6))
-		Gfx.rrect(self, 243, 23, 5, 18, 2, Color.WHITE)
-		Gfx.rrect(self, 252, 23, 5, 18, 2, Color.WHITE)
+		Gfx.circle(c, 250, 32, 22, Color(0.078, 0.031, 0.125, 0.6))
+		Gfx.rrect(c, 243, 23, 5, 18, 2, Color.WHITE)
+		Gfx.rrect(c, 252, 23, 5, 18, 2, Color.WHITE)
 	if paused:
-		Gfx.rect(self, 0, 0, Gfx.W, Gfx.H, Color(0.04, 0.01, 0.08, 0.72))
-		Gfx.text(self, T("DURAKLATILDI", "PAUSED"), Gfx.CX, 320, 38, Gfx.C("#ffd54f"))
-		Gfx.button(self, 110, 380, 260, 60, T("DEVAM", "RESUME"), Gfx.C("#43a047"), 28)
-		Gfx.button(self, 110, 460, 260, 56, T("MENÜ", "MENU"), Gfx.C("#7e57c2"), 24)
-	_pill(10, 10, 190)
-	Gfx.text(self, str(sc()) + " " + T("puan", "pts"), 28, 28, 22, Color.WHITE, "left")
-	_pill(352, 10, 118)
-	Gfx.circle(self, 372, 28, 9, Gfx.C("#ffc107"))
-	Gfx.text(self, str(coins), 388, 28, 20, Gfx.C("#ffc107"), "left")
+		Gfx.rect(c, 0, 0, Gfx.W, Gfx.H, Color(0.04, 0.01, 0.08, 0.72))
+		Gfx.text(c, T("DURAKLATILDI", "PAUSED"), Gfx.CX, 320, 38, Gfx.C("#ffd54f"))
+		Gfx.button(c, 110, 380, 260, 60, T("DEVAM", "RESUME"), Gfx.C("#43a047"), 28)
+		Gfx.button(c, 110, 460, 260, 56, T("MENÜ", "MENU"), Gfx.C("#7e57c2"), 24)
+	_pill(c, 10, 10, 190)
+	Gfx.text(c, str(sc()) + " " + T("puan", "pts"), 28, 28, 22, Color.WHITE, "left")
+	_pill(c, 352, 10, 118)
+	Gfx.circle(c, 372, 28, 9, Gfx.C("#ffc107"))
+	Gfx.text(c, str(coins), 388, 28, 20, Gfx.C("#ffc107"), "left")
 	if mu > 1:
-		Gfx.text(self, T("KOMBO x", "COMBO x") + str(mu), 24, 124, 20, Gfx.C("#ffd54f"), "left")
+		Gfx.text(c, T("KOMBO x", "COMBO x") + str(mu), 24, 124, 20, Gfx.C("#ffd54f"), "left")
 	var by := 64.0
 	for it in [["shd", shd, T("Kalkan", "Shield"), "#29b6f6", 1.0], ["mag", mag, T("Mıknatıs", "Magnet"), "#ef5350", 8.0], ["x2", x2, "x2", "#ab47bc", 8.0]]:
 		if it[1] > 0.0 and not promo:
-			Gfx.rrect(self, 330, by, 140, 24, 12, Color(0.078, 0.031, 0.125, 0.6))
-			Gfx.rrect(self, 332, by + 2, 136.0 * clampf(it[1] / it[4], 0.05, 1.0), 20, 10, Gfx.C(it[3]))
-			Gfx.text(self, it[2], 400, by + 12, 13, Color.WHITE, "center", false)
+			Gfx.rrect(c, 330, by, 140, 24, 12, Color(0.078, 0.031, 0.125, 0.6))
+			Gfx.rrect(c, 332, by + 2, 136.0 * clampf(it[1] / it[4], 0.05, 1.0), 20, 10, Gfx.C(it[3]))
+			Gfx.text(c, it[2], 400, by + 12, 13, Color.WHITE, "center", false)
 			by += 30.0
 	# yakalanma ibaresi
 	if hits > 0 and st == "play":
-		Gfx.text(self, T("Şef peşinde!", "Chef is right behind you!"), Gfx.CX, 100, 18, Gfx.C("#ff8a80"))
+		Gfx.text(c, T("Şef peşinde!", "Chef is right behind you!"), Gfx.CX, 100, 18, Gfx.C("#ff8a80"))
 	# mesaj
 	if msgT > 0.0 and msg != "":
 		Gfx.galpha = clampf(msgT * 2.0, 0.0, 1.0)
-		Gfx.text(self, msg, Gfx.CX, 200, 30, Color.WHITE)
+		Gfx.text(c, msg, Gfx.CX, 200, 30, Color.WHITE)
 		Gfx.galpha = 1.0
 	if zt > 0.0:
 		Gfx.galpha = clampf(zt, 0.0, 1.0)
 		var names := [T("MUTFAK", "KITCHEN"), T("BUZLUK", "FREEZER"), T("SALON", "DINING HALL"), T("FIRIN", "BAKERY")]
 		var cols := ["#ef6c00", "#0288d1", "#7b1fa2", "#d84315"]
-		Gfx.text(self, names[zn], Gfx.CX, 300, 44, Gfx.C(cols[zn]).lightened(0.5))
+		Gfx.text(c, names[zn], Gfx.CX, 300, 44, Gfx.C(cols[zn]).lightened(0.5))
 		Gfx.galpha = 1.0
 	for p in pops:
 		Gfx.galpha = clampf(p.l * 2.0, 0.0, 1.0)
-		Gfx.text(self, p.t, p.x, p.y, 22, Gfx.C("#ffd54f"))
+		Gfx.text(c, p.t, p.x, p.y, 22, Gfx.C("#ffd54f"))
 		Gfx.galpha = 1.0
 	if stuck:
-		Gfx.rrect(self, 40, 300, 400, 90, 18, Color(0.1, 0.03, 0.15, 0.85))
-		Gfx.text(self, T("Kesme tahtasına yapıştın! HIZLI DOKUN!", "Stuck on the board! TAP FAST!"), Gfx.CX, 330, 18, Color.WHITE)
-		Gfx.rrect(self, 60, 352, 360, 16, 8, Color(0, 0, 0, 0.5))
-		Gfx.rrect(self, 60, 352, 360.0 * float(stuckN) / 10.0, 16, 8, Gfx.C("#66bb6a"))
+		Gfx.rrect(c, 40, 300, 400, 90, 18, Color(0.1, 0.03, 0.15, 0.85))
+		Gfx.text(c, T("Kesme tahtasına yapıştın! HIZLI DOKUN!", "Stuck on the board! TAP FAST!"), Gfx.CX, 330, 18, Color.WHITE)
+		Gfx.rrect(c, 60, 352, 360, 16, 8, Color(0, 0, 0, 0.5))
+		Gfx.rrect(c, 60, 352, 360.0 * float(stuckN) / 10.0, 16, 8, Gfx.C("#66bb6a"))
 	if gold > d:
-		Gfx.text(self, T("ALTIN KOŞUSU", "GOLD RUSH"), Gfx.CX, 150, 22, Gfx.C("#ffd54f"))
+		Gfx.text(c, T("ALTIN KOŞUSU", "GOLD RUSH"), Gfx.CX, 150, 22, Gfx.C("#ffd54f"))
 	if cd > 0.0:
-		Gfx.text(self, str(int(ceil(cd))), Gfx.CX, 330, 90, Color.WHITE)
+		Gfx.text(c, str(int(ceil(cd))), Gfx.CX, 330, 90, Color.WHITE)
 	elif hint_t < 4.0 and st == "play" and not tut.on and not promo:
 		Gfx.galpha = clampf(4.0 - hint_t, 0.0, 1.0)
-		Gfx.text(self, T("← → şerit   ↑ zıpla   ↓ kay", "← → lane   ↑ jump   ↓ slide"), Gfx.CX, 260, 21, Color.WHITE)
+		Gfx.text(c, T("← → şerit   ↑ zıpla   ↓ kay", "← → lane   ↑ jump   ↓ slide"), Gfx.CX, 260, 21, Color.WHITE)
 		Gfx.galpha = 1.0
 
 func _over_screen() -> void:
@@ -1227,9 +1302,17 @@ func _toast() -> void:
 		Gfx.text(self, q.b, CX, ty + 46, 14, Gfx.C("#ffd54f"))
 	Gfx.galpha = 1.0
 
+func ev_live() -> bool:
+	return P.ev_on() and st == "play" and not tut.on
+
 func _evfx() -> void:
+	_ev_snow(self)
+	if not ev_live():
+		_ev_garland(self)
+
+func _ev_snow(c: CanvasItem) -> void:
 	# kar: 3 katman (uzak/yakin), yavas-hizli, ruzgarla salinim
-	for i in 46:
+	for i in (22 if Gfx.low else 38):
 		var layer := i % 3
 		var spd := 0.05 + layer * 0.05
 		var ph := fposmod(i * 0.137 + t * spd, 1.0)
@@ -1240,18 +1323,20 @@ func _evfx() -> void:
 		if layer == 2:
 			for k in 3:
 				var an := k * PI / 3.0 + t * 0.6 + i
-				Gfx.line(self, x - cos(an) * r * 1.7, y - sin(an) * r * 1.7, x + cos(an) * r * 1.7, y + sin(an) * r * 1.7, Color(1, 1, 1, a), 1.1)
+				Gfx.line(c, x - cos(an) * r * 1.7, y - sin(an) * r * 1.7, x + cos(an) * r * 1.7, y + sin(an) * r * 1.7, Color(1, 1, 1, a), 1.1)
 		else:
-			Gfx.circle(self, x, y, r, Color(1, 1, 1, a))
+			Gfx.circle(c, x, y, r, Color(1, 1, 1, a))
+
+func _ev_garland(c: CanvasItem) -> void:
 	# cam girlandi
 	var n := 15
 	var pts: Array = []
 	for i in n + 1:
 		var x0 := i * Gfx.W / float(n)
 		pts.append([x0, 4.0 + sin(i * PI) * 3.0 + absf(sin(i * 0.5)) * 5.0])
-	Gfx.poly_line(self, pts, Color(0.04, 0.2, 0.06), 9.0)
-	Gfx.poly_line(self, pts, Gfx.C("#1b5e20"), 7.0)
-	Gfx.poly_line(self, pts, Gfx.C("#2e7d32"), 3.6)
+	Gfx.poly_line(c, pts, Color(0.04, 0.2, 0.06), 9.0)
+	Gfx.poly_line(c, pts, Gfx.C("#1b5e20"), 7.0)
+	Gfx.poly_line(c, pts, Gfx.C("#2e7d32"), 3.6)
 	for i in 60:
 		var k := float(i) / 60.0 * n
 		var i0 := int(k)
@@ -1261,22 +1346,22 @@ func _evfx() -> void:
 		var px: float = lerpf(pts[i0][0], pts[i0 + 1][0], f)
 		var py: float = lerpf(pts[i0][1], pts[i0 + 1][1], f)
 		var d := -1.0 if i % 2 == 0 else 1.0
-		Gfx.line(self, px, py, px + d * 3.0, py + 7.0 + (i % 3), Gfx.C("#1b5e20") if i % 3 else Gfx.C("#43a047"), 1.6)
+		Gfx.line(c, px, py, px + d * 3.0, py + 7.0 + (i % 3), Gfx.C("#1b5e20") if i % 3 else Gfx.C("#43a047"), 1.6)
 	var cols := ["#e53935", "#ffd54f", "#29b6f6", "#ec407a", "#ffa726"]
 	for i in n + 1:
 		var on := sin(t * 3.0 + i * 1.7) > -0.2
 		var bx: float = pts[i][0]
 		var by: float = pts[i][1] + 8.0
-		Gfx.rect(self, bx - 2.0, by - 5.0, 4.0, 4.0, Gfx.C("#37474f"))
+		Gfx.rect(c, bx - 2.0, by - 5.0, 4.0, 4.0, Gfx.C("#37474f"))
 		if on:
-			Gfx.circle(self, bx, by + 1.0, 11.0, Color(Gfx.C(cols[i % 5]), 0.22))
-		Gfx.sphere(self, bx, by + 2.0, 4.6, Gfx.C(cols[i % 5]).darkened(0.2 if on else 0.55), Gfx.C(cols[i % 5]).lightened(0.55 if on else 0.0), 3)
+			Gfx.circle(c, bx, by + 1.0, 11.0, Color(Gfx.C(cols[i % 5]), 0.22))
+		Gfx.sphere(c, bx, by + 2.0, 4.6, Gfx.C(cols[i % 5]).darkened(0.2 if on else 0.55), Gfx.C(cols[i % 5]).lightened(0.55 if on else 0.0), 3)
 	# kirmizi kurdeleler + meyveler
 	for i in [2, 7, 12]:
 		var bx2: float = pts[i][0]
 		var by2: float = pts[i][1] + 2.0
 		for q in [-1, 1]:
-			Gfx.ellipse(self, bx2 + q * 7.0, by2, 7.0, 4.0, Gfx.OL, q * 0.4)
-			Gfx.ellipse(self, bx2 + q * 7.0, by2, 6.0, 3.0, Gfx.C("#e53935"), q * 0.4)
-		Gfx.sphere(self, bx2, by2, 3.5, Gfx.C("#b71c1c"), Gfx.C("#ff8a80"), 3)
+			Gfx.ellipse(c, bx2 + q * 7.0, by2, 7.0, 4.0, Gfx.OL, q * 0.4)
+			Gfx.ellipse(c, bx2 + q * 7.0, by2, 6.0, 3.0, Gfx.C("#e53935"), q * 0.4)
+		Gfx.sphere(c, bx2, by2, 3.5, Gfx.C("#b71c1c"), Gfx.C("#ff8a80"), 3)
 	Gfx.galpha = 1.0

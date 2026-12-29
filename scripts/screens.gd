@@ -997,7 +997,7 @@ func _settings_on(id: String) -> void:
 		Guard.reset_safe()
 		note(T("Tamam, uygulamayı kapatıp tekrar aç", "OK, close and reopen the app"))
 	elif id == "set_tut":
-		m.guide.ob_start()
+		m.guide.tut_start(true)
 	elif id == "set_mus":
 		pr.mus = not pr.mus
 		m.music.set_enabled(pr.mus and not m.muted)
