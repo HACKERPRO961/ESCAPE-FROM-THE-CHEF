@@ -461,8 +461,13 @@ func tap(p: Vector2) -> void:
 				revive()
 			else:
 				scr.note(T("Yeterli altın yok", "Not enough coins"))
-		elif not dbl and coins >= 10 and inr(p, 60, 408, 360, 44):
-			if S.ads_on():
+		elif not dbl and coins >= 10 and inr(p, 60, 408, 360, 44) and (P.ent_premium or S.ads_on()):
+			if P.ent_premium:
+				P.bank += coins
+				dbl = true
+				P.save()
+				P.toast("x2 " + T("altın", "coins"), "+" + str(coins), "#1b5e20")
+			elif S.ads_on():
 				S.reward(func():
 					P.bank += coins
 					dbl = true
@@ -1275,8 +1280,9 @@ func _over_screen() -> void:
 	Gfx.text(self, (T("YENİ REKOR!", "NEW RECORD!") if rec else T("En iyi: ", "Best: ") + str(best)), CX, 360, 22, Gfx.C("#ffd54f") if rec else Color.WHITE)
 	if rinfo.has("xp"):
 		Gfx.text(self, "+" + str(rinfo.xp) + " XP", CX, 384, 16, Gfx.C("#66bb6a"))
-	if not dbl and coins >= 10:
-		Gfx.button(self, 60, 408, 360, 44, T("▶ ALTINI İKİYE KATLA (+", "▶ DOUBLE COINS (+") + str(coins) + ")", Gfx.C("#2e7d32"), 18)
+	if not dbl and coins >= 10 and (P.ent_premium or S.ads_on()):
+		var dl := T("♛ ALTINI İKİYE KATLA (+", "♛ DOUBLE COINS (+") if P.ent_premium else T("▶ ALTINI İKİYE KATLA (+", "▶ DOUBLE COINS (+")
+		Gfx.button(self, 60, 408, 360, 44, dl + str(coins) + ")", Gfx.C("#f9a825") if P.ent_premium else Gfx.C("#2e7d32"), 18)
 	if not rv:
 		var lab := T("DEVAM ET  ● ", "CONTINUE  ● ") + str(Cfg.REVIVE_COST)
 		var col := Gfx.C("#8e24aa") if (P.bank >= Cfg.REVIVE_COST or S.ads_on()) else Gfx.C("#616161")

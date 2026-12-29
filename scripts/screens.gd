@@ -972,11 +972,9 @@ func _settings(c: CanvasItem) -> void:
 		Gfx.text(c, T("Tüm ilerleme silinir!", "All progress will be deleted!"), CX, 634, 15, Gfx.C("#ff8a80"))
 	else:
 		btn(c, "reset", 90, 566, 300, 52, T("VERİLERİ SIFIRLA", "RESET DATA"), Gfx.C("#8e2424"), 20)
-	var lc := Guard.last_crash()
-	if lc != "":
-		Gfx.text(c, T("Son çökme aşaması: ", "Last crash stage: ") + lc, CX, 634, 14, Gfx.C("#ffcc80"))
-		Gfx.text(c, T("Güvenli mod: eklentiler kapalı", "Safe mode: plugins off") if Guard.safe else T("Eklentiler açık", "Plugins on"), CX, 652, 13, Gfx.C("#b0bec5"))
-		btn(c, "set_guard", 90, 664, 300, 36, T("EKLENTİLERİ TEKRAR DENE (yeniden başlat)", "RETRY PLUGINS (restart)"), Gfx.C("#546e7a"), 14)
+	if Guard.safe and not confirm:
+		Gfx.text(c, T("Güvenli mod: reklam ve satın alma kapalı", "Safe mode: ads and purchases are off"), CX, 640, 13, Gfx.C("#b0bec5"))
+		btn(c, "set_guard", 90, 656, 300, 36, T("TEKRAR DENE (yeniden başlat)", "TRY AGAIN (restart)"), Gfx.C("#546e7a"), 14)
 	back(c)
 
 func _settings_on(id: String) -> void:
