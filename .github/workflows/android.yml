@@ -102,6 +102,8 @@ jobs:
           sed -i 's#^gradle_build/export_format=.*#gradle_build/export_format=0#; s#^architectures/x86_64=.*#architectures/x86_64=true#; s#^export_path="build/android/.*aab"#export_path="build/android/escape-from-the-chef.apk"#' export_presets.cfg
           ./godot --headless --import || true
           ./godot --headless --import || true
+          ./godot --headless --quit-after 30 > script-check.log 2>&1 || true
+          if grep -E "SCRIPT ERROR|Parse Error" script-check.log; then echo "::error::GDScript hatasi var, derleme durduruldu"; exit 1; fi
           mkdir -p build/android
           # Sürüm 1: Gradle (eklentiler için gerekli)
           ./godot --headless --export-debug Android build/android/escape-gradle.apk 2>&1 | tee build/android/export-gradle.log
@@ -132,6 +134,8 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > $RUNNER_TEMP/upload.keystore
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/upload.keystore GODOT_ANDROID_KEYSTORE_RELEASE_USER="${{ secrets.KEY_ALIAS }}" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}"
           ./godot --headless --import || true
+          ./godot --headless --quit-after 30 > script-check.log 2>&1 || true
+          if grep -E "SCRIPT ERROR|Parse Error" script-check.log; then echo "::error::GDScript hatasi var, derleme durduruldu"; exit 1; fi
           mkdir -p build/android && ./godot --headless --export-release Android build/android/escape-from-the-chef.aab
       - name: KVM etkinleştir (emülatör için)
         if: inputs.kind == 'apk'

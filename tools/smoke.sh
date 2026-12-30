@@ -14,7 +14,8 @@ for A in $OUT/*.apk; do
   PID=$(adb shell pidof $PKG | tr -d '\r')
   adb logcat -d > $OUT/$N-logcat-full.txt 2>/dev/null
   grep -iE "godot|AndroidRuntime|FATAL|$PKG" $OUT/$N-logcat-full.txt > $OUT/$N-logcat.txt
-  if grep -q "Unable to start engine" $OUT/$N-logcat-full.txt; then R="BASLAMADI (Unable to start engine)"
+  if grep -q "SCRIPT ERROR" $OUT/$N-logcat-full.txt; then R="SCRIPT HATASI (gri ekran olabilir)"
+  elif grep -q "Unable to start engine" $OUT/$N-logcat-full.txt; then R="BASLAMADI (Unable to start engine)"
   elif [ -z "$PID" ]; then R="COKTU/KAPANDI"
   else R="ACIK KALDI (calisiyor)"; fi
   echo "$N : $R" | tee -a $OUT/RESULT.txt

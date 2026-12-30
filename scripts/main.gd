@@ -229,7 +229,7 @@ func _ready() -> void:
 	if OS.is_debug_build() and OS.get_name() == "Android" and FileAccess.file_exists(sp):
 		xargs.append_array(FileAccess.get_file_as_string(sp).strip_edges().split(","))
 	for a in xargs:
-		var kv := a.trim_prefix("--").split("=")
+		var kv: PackedStringArray = String(a).trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	if args.has("lang"):
 		lang = args["lang"]
@@ -906,7 +906,7 @@ func update(dt: float) -> void:
 	sp += (tgs - sp) * minf(1.0, dt * 2.5)
 	var v := sp * dt
 	d += v
-	run += dt * (9.0 + sp * 0.75)
+	run += dt * (7.0 + sp * 0.45)
 	dt2 -= dt
 	if dt2 <= 0.0 and jy == 0.0:
 		dt2 = 0.09
