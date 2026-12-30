@@ -34,14 +34,14 @@ if [ -f "$A" ]; then
   for MODE in "god:--state=play,--bot,--god,--speed=2,--mute" "bot:--state=play,--bot,--speed=2,--mute"; do
     NAME=${MODE%%:*}; ARGS=${MODE#*:}
     adb shell am force-stop $PKG; adb logcat -c
-    adb shell am start -n $PKG/com.godot.game.GodotApp --esa command_line_params "--,$ARGS" >/dev/null 2>&1
+    adb shell am start -n $PKG/com.godot.game.GodotApp --esa command_line_params "--,$ARGS" 2>&1 | tail -3
     echo "==== STRES [$NAME] args=$ARGS"
     for i in $(seq 1 12); do
       sleep 20
       PID=$(adb shell pidof $PKG | tr -d '\r')
       if [ -z "$PID" ]; then
         echo "STRES[$NAME] t=$((i*20))s: SUREC OLDU"
-        adb logcat -d | grep -aE "FATAL|AndroidRuntime|Fatal signal|signal [0-9]+ \(SIG|Process .*$PKG.* (has died|died)|lowmemorykiller|lmkd|am_kill|am_proc_died|ActivityManager.*$PKG|DEBUG|backtrace|#0[0-9] pc|Caused by|OutOfMemory" | cut -c1-260 | tail -40
+        adb logcat -d | grep -aE "Godot|godot|SCRIPT|FATAL|AndroidRuntime|Fatal signal|signal [0-9]+ \(SIG|Process .*$PKG.* (has died|died)|am_kill|am_proc_died|ActivityManager.*$PKG|DEBUG|backtrace|#0[0-9] pc|Caused by|OutOfMemory" | cut -c1-260 | tail -40
         break
       fi
       MEM=$(adb shell dumpsys meminfo $PKG 2>/dev/null | grep -E "TOTAL PSS|TOTAL  " | head -1 | tr -s ' ' | cut -c1-80)
