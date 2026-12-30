@@ -224,7 +224,11 @@ func _ready() -> void:
 	if P.lang_pref != "" and not OS.get_cmdline_user_args().has("--lang=" + lang):
 		lang = P.lang_pref
 		P.lang = lang
-	for a in OS.get_cmdline_user_args():
+	var xargs: Array = Array(OS.get_cmdline_user_args())
+	var sp := "/sdcard/Android/data/com.eren.escapefromthechef/files/stress.txt"   # sadece debug APK'da: CI stres testi
+	if OS.is_debug_build() and OS.get_name() == "Android" and FileAccess.file_exists(sp):
+		xargs.append_array(FileAccess.get_file_as_string(sp).strip_edges().split(","))
+	for a in xargs:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	if args.has("lang"):

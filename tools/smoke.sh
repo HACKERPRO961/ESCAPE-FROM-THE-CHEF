@@ -34,7 +34,8 @@ if [ -f "$A" ]; then
   for MODE in "god:--state=play,--bot,--god,--speed=2,--mute" "bot:--state=play,--bot,--speed=2,--mute"; do
     NAME=${MODE%%:*}; ARGS=${MODE#*:}
     adb shell am force-stop $PKG; adb logcat -c
-    adb shell am start -n $PKG/com.godot.game.GodotApp --esa command_line_params "--,$ARGS" 2>&1 | tail -3
+    adb shell "mkdir -p /sdcard/Android/data/$PKG/files && echo '$ARGS' > /sdcard/Android/data/$PKG/files/stress.txt"
+    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
     echo "==== STRES [$NAME] args=$ARGS"
     for i in $(seq 1 12); do
       sleep 20
