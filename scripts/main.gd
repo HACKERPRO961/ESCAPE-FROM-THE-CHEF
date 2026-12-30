@@ -772,12 +772,6 @@ func _process(delta: float) -> void:
 			if P.gq > 0 and _slow > 4.0:
 				P.gq -= 1; apply_quality(); _slow = 0.0; _ema = 0.016
 				P.toast(T("Grafik otomatik düşürüldü", "Graphics lowered automatically"), T("Daha akıcı oyun için", "For smoother play"), "#37474f")
-			elif P.gq == 0 and not _lowres and _slow > 7.0:
-				# son care: iç çözünürlüğü 480x800'e sabitle (GPU dolgu yükü düşer)
-				_lowres = true
-				get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
-				get_window().content_scale_size = Vector2i(480, 800)
-				_slow = 0.0; _ema = 0.016
 		else:
 			_slow = maxf(0.0, _slow - delta)
 	var dt := minf(delta, 0.05)
