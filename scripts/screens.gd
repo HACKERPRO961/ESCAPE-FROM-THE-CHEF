@@ -967,7 +967,9 @@ func _settings(c: CanvasItem) -> void:
 		panel(c, 24, y, 432, 58)
 		Gfx.text(c, rows[i][0], 44, y + 29, 20, Color.WHITE, "left")
 		btn(c, "set_" + rows[i][2], 290, y + 7, 150, 44, rows[i][1], Gfx.C("#7e57c2"), 18)
-	btn(c, "set_tut", 90, 456, 300, 44, T("ÖĞRETİCİYİ TEKRAR AÇ", "REPLAY TUTORIAL"), Gfx.C("#00897b"), 18)
+	btn(c, "set_tut", 24, 452, 140, 46, T("ÖĞRETİCİ", "TUTORIAL"), Gfx.C("#00897b"), 15)
+	btn(c, "set_notif", 170, 452, 140, 46, T("BİLDİRİM", "NOTIFY"), Gfx.C("#ef6c00"), 15)
+	btn(c, "set_priv", 316, 452, 140, 46, T("GİZLİLİK", "PRIVACY"), Gfx.C("#546e7a"), 15)
 	Gfx.text(c, T("Oyuncu kodu: ", "Player: ") + pr.pname, CX, 520, 16, Gfx.C("#cfd8dc"))
 	Gfx.text(c, "v1.0.1", CX, 542, 14, Gfx.C("#90a4ae"))
 	if confirm:
@@ -997,6 +999,11 @@ func _settings_on(id: String) -> void:
 	elif id == "set_guard":
 		Guard.reset_safe()
 		note(T("Tamam, uygulamayı kapatıp tekrar aç", "OK, close and reopen the app"))
+	elif id == "set_notif":
+		m.S.notif_ask()
+		note(T("Bildirim izni istendi (telefon ayarlarından da açabilirsin)", "Notification permission requested (also in phone settings)"))
+	elif id == "set_priv":
+		OS.shell_open(Cfg.PRIVACY_URL)
 	elif id == "set_tut":
 		m.guide.tut_start(true)
 	elif id == "set_mus":

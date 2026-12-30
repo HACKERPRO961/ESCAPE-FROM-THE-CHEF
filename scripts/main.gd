@@ -558,7 +558,7 @@ func over(c: String) -> void:
 	rec = s > P.best
 	rinfo = {"coins": coins - bk, "dist": d, "jumps": cj, "slides": cs3, "pu": cp, "nm": nm, "score": s, "sel": sel, "rv": rv, "prev": bk_score}
 	P.run_over(rinfo)
-	if P.ts.tr == 3:
+	if P.ts.tr == 1:
 		S.notif_ask()
 	S.notif_schedule()
 	bk = coins

@@ -2,6 +2,7 @@ class_name Cfg
 extends RefCounted
 # Yayin ayarlari. Gercek AdMob kimliklerini BURAYA yaz (varsayilan: Google'in herkese acik TEST kimlikleri).
 
+const PRIVACY_URL := "https://hackerpro961.github.io/ESCAPE-FROM-THE-CHEF/privacy-policy.html"
 const LB_URL := "https://escape-from-the-chef-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 # AdMob (test kimlikleri - yayindan once kendi kimliklerinle degistir, test sirasinda kendi reklamina TIKLAMA)
