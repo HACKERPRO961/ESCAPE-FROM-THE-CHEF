@@ -10,6 +10,8 @@ for A in $OUT/*.apk; do
   adb logcat -c
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 30
+  PID=$(adb shell pidof $PKG | tr -d '\r')
+  if [ -z "$PID" ]; then echo "[$N] ilk acilis emulatorde kapandi (ilk acilis yarisi olabilir), bir kez daha deneniyor"; adb logcat -c; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 30; fi
   adb exec-out screencap -p > $OUT/$N-screen.png 2>/dev/null
   PID=$(adb shell pidof $PKG | tr -d '\r')
   adb logcat -d > $OUT/$N-logcat-full.txt 2>/dev/null
