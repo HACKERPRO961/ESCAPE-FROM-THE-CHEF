@@ -98,7 +98,9 @@ func reward(ok: Callable) -> void:
 		ok.call(),
 		func(msg: String):
 		busy = false
-		if msg != "":
+		if msg == "skip":
+			note(T("Ödül için reklamı sonuna kadar izle", "Watch the whole ad to get the reward"))
+		elif msg != "":
 			note(msg)
 		else:
 			adnote_none())

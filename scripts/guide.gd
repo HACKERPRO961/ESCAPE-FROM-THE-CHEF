@@ -580,6 +580,7 @@ func tour_draw(c: CanvasItem) -> void:
 	Gfx.rrect_line(c, r.position.x - pul, r.position.y - pul, r.size.x + pul * 2, r.size.y + pul * 2, 18, Gfx.C("#ffd54f"), 4.0)
 	var by := 290.0 if r.position.y > 400.0 else 440.0
 	var brown := Gfx.C("#3e2723")
+	Gfx.rrect(c, 34, by + 7, 420, 150, 20, Color(0, 0, 0, 0.35))
 	Gfx.rrect(c, 30, by, 420, 150, 20, brown)
 	Gfx.rrect(c, 34, by + 4, 412, 142, 17, Gfx.C("#fffdf5"))
 	var tx := r.position.x + r.size.x / 2.0

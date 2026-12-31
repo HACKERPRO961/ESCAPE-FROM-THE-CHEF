@@ -245,6 +245,10 @@ func _ready() -> void:
 		Engine.time_scale = float(args["speed"])
 	bot = args.has("bot")
 	god = args.has("god")
+	if args.has("toast"):
+		P.toast(T("ROZET AÇILDI!", "BADGE UNLOCKED!"), "+50 " + T("altın", "coins"), "#6a1b9a")
+		P.toast(T("GÖREV TAMAM! +20", "MISSION DONE! +20"), "", "#0277bd")
+		scr.note(T("Bildirim izni istendi", "Notification permission requested"))
 	shot_path = args.get("shot", "")
 	shot_at = float(args.get("at", "3.0"))
 	var s0: String = args.get("state", "menu")
@@ -1262,7 +1266,15 @@ func _hud(c: CanvasItem = null) -> void:
 		Gfx.text(c, str(int(ceil(cd))), Gfx.CX, 330, 90, Color.WHITE)
 	elif hint_t < 4.0 and st == "play" and not tut.on and not promo:
 		Gfx.galpha = clampf(4.0 - hint_t, 0.0, 1.0)
-		Gfx.text(c, T("← → şerit   ↑ zıpla   ↓ kay", "← → lane   ↑ jump   ↓ slide"), Gfx.CX, 260, 21, Color.WHITE)
+		var chips := [["◀ ▶", T("ŞERİT", "LANE")], ["▲", T("ZIPLA", "JUMP")], ["▼", T("KAY", "SLIDE")]]
+		for k in 3:
+			var cx0 := 24.0 + k * 148.0
+			var bob := sin(t * 5.0 + k * 1.3) * 3.0
+			Gfx.rrect(c, cx0 + 2, 197 + bob, 136, 50, 16, Color(0, 0, 0, 0.3))
+			Gfx.rrect(c, cx0, 192 + bob, 136, 50, 16, Color(0.09, 0.05, 0.17, 0.82))
+			Gfx.rrect_line(c, cx0, 192 + bob, 136, 50, 16, Color(1, 0.84, 0.31, 0.75), 1.6)
+			Gfx.text(c, chips[k][0], cx0 + 36, 225 + bob, 19, Gfx.C("#ffd54f"))
+			Gfx.text(c, chips[k][1], cx0 + 92, 224 + bob, 15, Color.WHITE)
 		Gfx.galpha = 1.0
 
 func _over_screen() -> void:
@@ -1294,18 +1306,37 @@ func _over_screen() -> void:
 	Gfx.button(self, 120, 560, 240, 60, T("TEKRAR", "RETRY"), Gfx.C("#43a047"), 28)
 	Gfx.button(self, 120, 640, 240, 60, T("MENÜ", "MENU"), Gfx.C("#7e57c2"), 26)
 
+func _ease_back(x: float) -> float:
+	var c1 := 1.70158
+	var c3 := c1 + 1.0
+	var u := clampf(x, 0.0, 1.0) - 1.0
+	return 1.0 + c3 * u * u * u + c1 * u * u
+
 func _toast() -> void:
 	if promo or P.toasts.is_empty() or st == "ob" or st == "tour" or tut.on:
 		return
 	var q: Dictionary = P.toasts[0]
-	var ty := 262.0 if st == "play" else 74.0
-	var a := clampf(minf(toast_t * 4.0, (2.8 - toast_t) * 4.0), 0.0, 1.0)
+	var two: bool = q.b != ""
+	var h := 66.0 if two else 48.0
+	var base := 262.0 if st == "play" else 74.0
+	var a := clampf(minf(toast_t * 5.0, (2.8 - toast_t) * 5.0), 0.0, 1.0)
+	var e := _ease_back(minf(toast_t * 3.2, 1.0))
+	var ty := base - (1.0 - e) * 46.0
+	var col := Gfx.C(q.col)
 	Gfx.galpha = a
-	Gfx.rrect(self, 40, ty, 400, 64 if q.b != "" else 44, 16, Gfx.C(q.col))
-	Gfx.rrect_line(self, 40, ty, 400, 64 if q.b != "" else 44, 16, Gfx.C("#ffd54f"), 2.0)
-	Gfx.text(self, q.a, CX, ty + (22 if q.b != "" else 22), 17, Color.WHITE)
-	if q.b != "":
-		Gfx.text(self, q.b, CX, ty + 46, 14, Gfx.C("#ffd54f"))
+	Gfx.rrect(self, 44, ty + 5, 392, h, 18, Color(0, 0, 0, 0.32))
+	Gfx.rrect(self, 40, ty, 400, h, 18, Color(0.09, 0.05, 0.17, 0.95))
+	Gfx.rrect(self, 40, ty, 12, h, 6, col.lightened(0.15))
+	Gfx.rrect_line(self, 40, ty, 400, h, 18, Color(1, 0.84, 0.31, 0.7), 1.6)
+	var cy := ty + h * 0.5
+	Gfx.circle(self, 80, cy, 19, col)
+	Gfx.circle(self, 80, cy, 19, Color(1, 1, 1, 0.12))
+	Gfx.text(self, "★", 80, cy + 8, 22, Color(1, 0.9, 0.45))
+	if two:
+		Gfx.text(self, q.a, 270, ty + 27, 17, Color.WHITE)
+		Gfx.text(self, q.b, 270, ty + 51, 14, Gfx.C("#ffd54f"))
+	else:
+		Gfx.text(self, q.a, 270, cy + 6, 17, Color.WHITE)
 	Gfx.galpha = 1.0
 
 func ev_live() -> bool:

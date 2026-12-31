@@ -8,6 +8,7 @@ var rewarded = null
 var inter_ad = null
 var loading_r := false
 var loading_i := false
+var keep := []       # geri cagri nesnelerini canli tut (RefCounted, erken silinmesin)
 var ready := false   # MobileAds baslatilmadan reklam yuklemek uygulamayi cokertir (Java IllegalStateException)
 
 func setup(s) -> void:
@@ -51,20 +52,28 @@ func reward(ok: Callable, fail: Callable) -> void:
 		return
 	var ad = rewarded
 	rewarded = null
-	var earned := false
+	# GDScript lambda'lari yerel degiskenleri KOPYALAR; odul bilgisi icin Dictionary kullan
+	var st := {"earned": false, "done": false}
+	var finish := func():
+		if st.done:
+			return
+		st.done = true
+		if st.earned:
+			ok.call_deferred()
+		else:
+			fail.call_deferred("skip")
 	var fs := FullScreenContentCallback.new()
 	fs.on_ad_dismissed_full_screen_content = func():
 		_load_rewarded()
-		if earned:
-			ok.call()
-		else:
-			fail.call("")
+		finish.call()
 	fs.on_ad_failed_to_show_full_screen_content = func(_e):
 		_load_rewarded()
-		fail.call("")
+		st.done = true
+		fail.call_deferred("")
 	ad.full_screen_content_callback = fs
 	var l := OnUserEarnedRewardListener.new()
-	l.on_user_earned_reward = func(_item): earned = true
+	l.on_user_earned_reward = func(_item): st.earned = true
+	keep = [fs, l, ad]
 	ad.show(l)
 
 func inter(done: Callable) -> void:
@@ -77,9 +86,10 @@ func inter(done: Callable) -> void:
 	var fs := FullScreenContentCallback.new()
 	fs.on_ad_dismissed_full_screen_content = func():
 		_load_inter()
-		done.call()
+		done.call_deferred()
 	fs.on_ad_failed_to_show_full_screen_content = func(_e):
 		_load_inter()
 		done.call()
 	ad.full_screen_content_callback = fs
+	keep = [fs, ad]
 	ad.show()

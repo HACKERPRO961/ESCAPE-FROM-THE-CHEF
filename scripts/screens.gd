@@ -89,9 +89,15 @@ func note(s: String) -> void:
 
 func note_draw(c: CanvasItem) -> void:
 	if shop_msg_t > 0.0:
-		Gfx.galpha = clampf(shop_msg_t, 0.0, 1.0)
-		Gfx.rrect(c, 60, 640, 360, 40, 20, Color(0, 0, 0, 0.75))
-		Gfx.text(c, shop_msg, CX, 660, 18, Color.WHITE)
+		var age := 1.8 - shop_msg_t
+		var up := (1.0 - minf(age * 6.0, 1.0)) * 18.0
+		Gfx.galpha = clampf(minf(shop_msg_t * 2.0, age * 8.0), 0.0, 1.0)
+		var w := clampf(shop_msg.length() * 9.0 + 56.0, 180.0, 420.0)
+		var x0 := CX - w * 0.5
+		Gfx.rrect(c, x0 + 2, 646 + up, w, 44, 22, Color(0, 0, 0, 0.3))
+		Gfx.rrect(c, x0, 640 + up, w, 44, 22, Color(0.09, 0.05, 0.17, 0.93))
+		Gfx.rrect_line(c, x0, 640 + up, w, 44, 22, Color(1, 0.84, 0.31, 0.7), 1.5)
+		Gfx.text(c, shop_msg, CX, 668 + up, 16, Color.WHITE)
 		Gfx.galpha = 1.0
 
 func update(dt: float) -> void:
