@@ -161,14 +161,16 @@ func snd(freq: float, dur: float, wave: String = "sine", vol: float = 0.1, slide
 		w.format = AudioStreamWAV.FORMAT_16_BITS
 		w.mix_rate = rate
 		w.stereo = false
+		pb.resize((n + 16) * 2)   # sonda guvenlik payi: karistirici interpolasyonda tampon disina okumasin
 		w.data = pb
 		snd_cache[key] = w
 	var pl: AudioStreamPlayer = snd_pool[snd_i]
 	snd_i = (snd_i + 1) % snd_pool.size()
-	pl.stream = w
-	pl.volume_db = linear_to_db(maxf(P.vol_sfx, 0.0001))
 	if P.vol_sfx <= 0.0:
 		return
+	pl.stop()   # calarken stream degistirmek Android ses is parcaciginda cokme riski
+	pl.stream = w
+	pl.volume_db = linear_to_db(maxf(P.vol_sfx, 0.0001))
 	pl.play()
 
 func T(tr: String, en: String) -> String:

@@ -72,7 +72,11 @@ func _chunk() -> void:
 		w.format = AudioStreamWAV.FORMAT_16_BITS
 		w.mix_rate = RATE
 		w.stereo = false
-		w.data = buf
+		var pad := buf.duplicate()
+		pad.resize((total + 16) * 2)   # dongu sonunda tampon disina okumayi onle
+		for j in 16:
+			pad.encode_s16((total + j) * 2, buf.decode_s16(j * 2))
+		w.data = pad
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
 		w.loop_end = total
@@ -81,6 +85,7 @@ func _chunk() -> void:
 			print('[music] ready ', building, ' ', total)
 		building = ""
 		if cur != "" and player.stream != tracks.get(cur):
+			player.stop()
 			_play(cur)
 
 func _process(_dt: float) -> void:
@@ -93,6 +98,7 @@ func _play(name: String) -> void:
 	if not enabled or not tracks.has(name):
 		return
 	if player.stream != tracks[name]:
+		player.stop()
 		player.stream = tracks[name]
 	if not player.playing:
 		player.play()
